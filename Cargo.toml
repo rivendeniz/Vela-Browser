@@ -1,6 +1,6 @@
 [package]
 name = "vela-browser"
-version = "2.0.0"
+version = "2.0.5"
 edition = "2021"
 description = "VELA v2.0 — Hizli, reklamsiz, gizli modlu, sifre kasali ve tam ozellikli Turkce Rust tarayici"
 authors = ["VELA Browser Team"]
@@ -12,7 +12,7 @@ path = "src/main.rs"
 
 [dependencies]
 tao = "0.38"
-wry = "0.58"
+wry = { version = "0.58", features = ["devtools"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 url = "2.5"
@@ -20,6 +20,9 @@ dirs = "6"
 semver = "1"
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
 image = { version = "0.25", default-features = false, features = ["png"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+base64 = "0.22"
+aes-gcm = "0.10"
 
 [build-dependencies]
 winresource = "0.1"
