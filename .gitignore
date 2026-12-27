@@ -1,0 +1,6 @@
+/target/
+*.pdb
+*.log
+_gen_icon.py
+.DS_Store
+Thumbs.db

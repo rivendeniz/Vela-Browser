@@ -1,0 +1,79 @@
+name: VELA Sürüm Yayınla (Auto-Update)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Yayınlanacak sürüm etiketi (örnek: v1.1.1)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  VELA_GITHUB_REPO: ${{ github.repository }}
+
+jobs:
+  release-windows:
+    name: Derle ve GitHub Release Yayınla
+    runs-on: windows-latest
+
+    steps:
+      - name: Kaynak kodunu al
+        uses: actions/checkout@v4
+
+      - name: VELA ikonlarını oluştur (PNG & ICO)
+        run: python assets/gen_icon.py
+
+      - name: Rust toolchain kur
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cargo önbelleğini yükle
+        uses: Swatinem/rust-cache@v2
+
+      - name: Release sürümünü derle
+        run: cargo build --release
+
+      - name: Paketleri hazırla
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target/release/VELA.exe dist/VELA.exe
+          Copy-Item README.md dist/README.md
+          Compress-Archive -Path dist/* -DestinationPath VELA-Windows-x64.zip -Force
+
+      - name: Etiket adını belirle
+        id: tag
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            echo "name=${{ github.event.inputs.tag }}" >> $env:GITHUB_OUTPUT
+          } else {
+            echo "name=${{ github.ref_name }}" >> $env:GITHUB_OUTPUT
+          }
+
+      - name: GitHub Release oluştur
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.name }}
+          name: "VELA Tarayıcı ${{ steps.tag.outputs.name }}"
+          generate_release_notes: true
+          body: |
+            ## VELA Tarayıcı ${{ steps.tag.outputs.name }}
+
+            - **Saf Rust + WebView2** motoruyla anında açılış ve yüksek hız
+            - **Aurora arayüzü** ve özelleştirilebilir ana ekran kısayolları
+            - **Otomatik Şifre Kasası** (güvenli yerel kayıt ve otomatik doldurma)
+            - **Dahili Reklam Kalkanı:** YouTube, Twitch ve Kick reklamları otomatik engellenir
+            - **Otomatik Güncelleme:** Kurulu VELA bu sürümü otomatik algılar ve tek tıkla günceller
+
+            ### Kurulum
+            `VELA.exe` dosyasını indirip doğrudan çalıştırın (taşınabilir, kurulum gerekmez).
+          files: |
+            dist/VELA.exe
+            VELA-Windows-x64.zip

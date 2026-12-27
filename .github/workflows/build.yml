@@ -1,0 +1,50 @@
+name: VELA Derleme (CI)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  VELA_GITHUB_REPO: ${{ github.repository }}
+
+jobs:
+  build-windows:
+    name: Windows x64 Derle
+    runs-on: windows-latest
+
+    steps:
+      - name: Kaynak kodunu al
+        uses: actions/checkout@v4
+
+      - name: VELA ikonlarını oluştur (PNG & ICO)
+        run: python assets/gen_icon.py
+
+      - name: Rust toolchain kur
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cargo önbelleğini yükle
+        uses: Swatinem/rust-cache@v2
+
+      - name: Release derle (VELA.exe)
+        run: cargo build --release
+
+      - name: Taşınabilir paket oluştur
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target/release/VELA.exe dist/VELA.exe
+          Copy-Item README.md dist/README.md
+          Compress-Archive -Path dist/* -DestinationPath VELA-Windows-x64.zip -Force
+
+      - name: Artifact yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: VELA-Windows-x64
+          path: |
+            dist/VELA.exe
+            VELA-Windows-x64.zip
+          retention-days: 30
