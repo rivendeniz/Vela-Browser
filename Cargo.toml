@@ -1,6 +1,6 @@
 [package]
 name = "vela-browser"
-version = "2.0.5"
+version = "2.2.2"
 edition = "2021"
 description = "VELA v2.0 — Hizli, reklamsiz, gizli modlu, sifre kasali ve tam ozellikli Turkce Rust tarayici"
 authors = ["VELA Browser Team"]
@@ -23,6 +23,8 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
 base64 = "0.22"
 aes-gcm = "0.10"
+sha2 = "0.10"
+pbkdf2 = "0.12"
 
 [build-dependencies]
 winresource = "0.1"

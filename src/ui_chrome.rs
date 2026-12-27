@@ -1,6 +1,6 @@
-/// VELA v2.0 Tam Özellikli Üst Arayüz (Chrome)
-/// Gizli sekme, sekme sabitleme/susturma, yer imleri çubuğu, indirmeler yöneticisi,
-/// sayfada bul, komut paleti, PiP, şifre üretici, 4 tema ve site bazlı kalkan.
+/// VELA v2.0 Üst Arayüz (Chrome)
+/// Arc / Zen / Raycast çizgisinde modern, sade ve akıcı koyu cam arayüz.
+/// Tüm IPC bağlantıları, kısayollar ve sekmeden sayfa/video/ses indirme özellikleri eksiksiz korunur.
 
 pub fn build_chrome_html() -> String {
     r##"<!DOCTYPE html>
@@ -9,47 +9,110 @@ pub fn build_chrome_html() -> String {
 <meta charset="UTF-8">
 <title>VELA</title>
 <style>
+  /* Gece (Midnight) — varsayılan */
   :root {
-    --bg: #060911;
-    --bg-bar: #0C111E;
-    --surface: #131B2E;
-    --surface-hover: #1B253D;
-    --border: rgba(255, 255, 255, 0.085);
-    --text: #F1F5F9;
-    --muted: #94A3B8;
-    --accent: #38BDF8;
-    --accent-2: #6366F1;
-    --accent-3: #A855F7;
-    --shield: #22C55E;
-    --danger: #F43F5E;
+    --bg: #0A0D14;
+    --bg-bar: #111622;
+    --bg-panel: rgba(16, 22, 34, 0.96);
+    --bg-recess: rgba(255, 255, 255, 0.045);
+    --surface: rgba(255, 255, 255, 0.065);
+    --surface-hover: rgba(255, 255, 255, 0.11);
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --text: #F4F6FA;
+    --text-2: #B8C2D4;
+    --muted: #7C889E;
+    --accent: #3B82F6;
+    --accent-2: #38BDF8;
+    --accent-ring: rgba(59, 130, 246, 0.25);
+    --ok: #34D399;
+    --ok-bg: rgba(52, 211, 153, 0.12);
+    --ok-bd: rgba(52, 211, 153, 0.28);
+    --warn: #FBBF24;
+    --danger: #FB7185;
+    --danger-bg: rgba(251, 113, 133, 0.14);
     --incog: #C084FC;
+    --btn-fg: #FFFFFF;
+    --shadow: 0 20px 50px rgba(0, 0, 0, 0.62);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
+  /* Buz (Light) */
   [data-theme="obsidian"] {
-    --bg: #050507;
-    --bg-bar: #0C0C10;
-    --surface: #17171D;
-    --surface-hover: #22222B;
-    --accent: #E2E8F0;
-    --accent-2: #94A3B8;
-    --accent-3: #64748B;
+    --bg: #E8ECF2;
+    --bg-bar: #F5F7FA;
+    --bg-panel: rgba(255, 255, 255, 0.97);
+    --bg-recess: rgba(15, 23, 42, 0.05);
+    --surface: rgba(15, 23, 42, 0.055);
+    --surface-hover: rgba(15, 23, 42, 0.10);
+    --border: rgba(15, 23, 42, 0.09);
+    --border-strong: rgba(15, 23, 42, 0.16);
+    --text: #0F172A;
+    --text-2: #334155;
+    --muted: #64748B;
+    --accent: #2563EB;
+    --accent-2: #0284C7;
+    --accent-ring: rgba(37, 99, 235, 0.18);
+    --ok: #059669;
+    --ok-bg: rgba(5, 150, 105, 0.10);
+    --ok-bd: rgba(5, 150, 105, 0.25);
+    --warn: #D97706;
+    --danger: #E11D48;
+    --danger-bg: rgba(225, 29, 72, 0.10);
+    --incog: #7C3AED;
+    --btn-fg: #FFFFFF;
+    --shadow: 0 18px 42px rgba(15, 23, 42, 0.18);
   }
+  /* Yakut (Rose Dark) */
   [data-theme="crimson"] {
-    --bg: #090509;
-    --bg-bar: #130A10;
-    --surface: #21111B;
-    --surface-hover: #2E1725;
-    --accent: #FB7185;
-    --accent-2: #F43F5E;
-    --accent-3: #F59E0B;
+    --bg: #10090D;
+    --bg-bar: #1A0E15;
+    --bg-panel: rgba(24, 13, 19, 0.97);
+    --bg-recess: rgba(255, 255, 255, 0.045);
+    --surface: rgba(255, 255, 255, 0.07);
+    --surface-hover: rgba(255, 255, 255, 0.115);
+    --border: rgba(255, 255, 255, 0.085);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --text: #FAF4F6;
+    --text-2: #D4BAC5;
+    --muted: #987C88;
+    --accent: #F43F5E;
+    --accent-2: #FB7185;
+    --accent-ring: rgba(244, 63, 94, 0.25);
+    --ok: #34D399;
+    --ok-bg: rgba(52, 211, 153, 0.12);
+    --ok-bd: rgba(52, 211, 153, 0.28);
+    --warn: #FBBF24;
+    --danger: #FB7185;
+    --danger-bg: rgba(251, 113, 133, 0.16);
+    --incog: #E879F9;
+    --btn-fg: #FFFFFF;
+    --shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
   }
+  /* Zümrüt (Deep Mint) */
   [data-theme="emerald"] {
-    --bg: #040B09;
-    --bg-bar: #091512;
-    --surface: #10241F;
-    --surface-hover: #17342D;
-    --accent: #34D399;
-    --accent-2: #10B981;
-    --accent-3: #06B6D4;
+    --bg: #07100E;
+    --bg-bar: #0D1B17;
+    --bg-panel: rgba(12, 26, 22, 0.97);
+    --bg-recess: rgba(255, 255, 255, 0.045);
+    --surface: rgba(255, 255, 255, 0.068);
+    --surface-hover: rgba(255, 255, 255, 0.11);
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --text: #F0FAF6;
+    --text-2: #B2CFC4;
+    --muted: #769A8D;
+    --accent: #10B981;
+    --accent-2: #2DD4BF;
+    --accent-ring: rgba(16, 185, 129, 0.25);
+    --ok: #34D399;
+    --ok-bg: rgba(52, 211, 153, 0.12);
+    --ok-bd: rgba(52, 211, 153, 0.28);
+    --warn: #FBBF24;
+    --danger: #FB7185;
+    --danger-bg: rgba(251, 113, 133, 0.14);
+    --incog: #A78BFA;
+    --btn-fg: #FFFFFF;
+    --shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
@@ -57,93 +120,88 @@ pub fn build_chrome_html() -> String {
     width: 100%; height: 100%;
     background: var(--bg);
     color: var(--text);
-    font-family: 'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+    font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
     overflow: hidden;
+    -webkit-font-smoothing: antialiased;
   }
 
+  /* Sekme Çubuğu */
   .tabs-bar {
-    height: 38px;
+    height: 40px;
     background: var(--bg);
     display: flex;
-    align-items: flex-end;
-    padding: 4px 10px 0 10px;
-    gap: 5px;
-    border-bottom: 1px solid var(--border);
+    align-items: center;
+    padding: 0 10px;
+    gap: 6px;
   }
   .brand {
     display: flex;
     align-items: center;
     gap: 7px;
-    padding: 0 10px 6px 2px;
-    font-weight: 800;
+    padding: 0 8px 0 2px;
+    font-weight: 700;
     font-size: 12.5px;
-    letter-spacing: 0.14em;
-    background: linear-gradient(125deg, #F8FAFC, var(--accent) 52%, var(--accent-3));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    letter-spacing: 0.1em;
+    color: var(--text);
     flex-shrink: 0;
   }
-  .brand svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .brand svg { width: 19px; height: 19px; flex-shrink: 0; }
 
   .tabs-list {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     gap: 4px;
     flex: 1;
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
+    height: 100%;
   }
   .tabs-list::-webkit-scrollbar { display: none; }
 
   .tab {
-    height: 31px;
-    min-width: 108px;
-    max-width: 220px;
-    flex: 1 1 160px;
-    background: rgba(255,255,255,0.025);
+    height: 30px;
+    min-width: 112px;
+    max-width: 230px;
+    flex: 1 1 170px;
+    background: transparent;
     border: 1px solid transparent;
-    border-bottom: none;
-    border-radius: 10px 10px 0 0;
-    padding: 0 8px;
+    border-radius: 9px;
+    padding: 0 7px 0 10px;
     display: flex;
     align-items: center;
     gap: 6px;
     color: var(--muted);
     font-size: 12px;
+    font-weight: 500;
     cursor: pointer;
-    transition: background-color 150ms ease-out, color 150ms ease-out;
     position: relative;
+    transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
   }
   .tab.pinned {
-    flex: 0 0 42px;
-    min-width: 42px;
-    max-width: 42px;
+    flex: 0 0 34px;
+    min-width: 34px;
+    max-width: 34px;
     justify-content: center;
     padding: 0;
   }
-  .tab:hover { background: rgba(255,255,255,0.06); color: var(--text); }
+  .tab:hover { background: var(--surface); color: var(--text-2); }
   .tab.active {
     background: var(--bg-bar);
     color: var(--text);
-    border-color: var(--border);
-  }
-  .tab.active::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 8px; right: 8px; height: 2px;
-    border-radius: 0 0 2px 2px;
-    background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-3));
-  }
-  .tab.incognito.active::before {
-    background: linear-gradient(90deg, #C084FC, #9333EA);
+    font-weight: 600;
+    border-color: var(--border-strong);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
   }
   .tab-dot {
-    width: 6px; height: 6px; border-radius: 50%;
-    background: var(--accent); flex-shrink: 0; opacity: 0.5;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+    flex-shrink: 0;
+    opacity: 0.45;
   }
-  .tab.incognito .tab-dot { background: var(--incog); opacity: 0.9; }
-  .tab.active .tab-dot { opacity: 1; }
+  .tab.active .tab-dot { background: var(--accent-2); opacity: 1; }
+  .tab.incognito .tab-dot { background: var(--incog); opacity: 1; }
   .tab-title {
     flex: 1;
     overflow: hidden;
@@ -152,7 +210,7 @@ pub fn build_chrome_html() -> String {
   }
   .tab.pinned .tab-title, .tab.pinned .tab-close, .tab.pinned .tab-act { display: none; }
   .tab-act, .tab-close {
-    width: 17px; height: 17px;
+    width: 18px; height: 18px;
     border-radius: 5px;
     border: none;
     background: transparent;
@@ -162,15 +220,16 @@ pub fn build_chrome_html() -> String {
     cursor: pointer;
     flex-shrink: 0;
     opacity: 0.65;
+    transition: background-color 120ms var(--ease), color 120ms var(--ease), opacity 120ms var(--ease);
   }
-  .tab-act:hover { opacity: 1; background: rgba(255,255,255,0.1); color: var(--text); }
-  .tab-act.muted { color: #FB7185; opacity: 1; }
-  .tab-close { font-size: 13px; }
-  .tab-close:hover { opacity: 1; background: rgba(244,63,94,0.22); color: #FB7185; }
+  .tab:hover .tab-act, .tab.active .tab-act { opacity: 0.85; }
+  .tab-act:hover { opacity: 1 !important; background: var(--surface-hover); color: var(--text); }
+  .tab-act.muted { color: var(--danger); opacity: 1 !important; }
+  .tab-close { font-size: 13.5px; }
+  .tab-close:hover { opacity: 1 !important; background: var(--danger-bg); color: var(--danger); }
 
   .new-tab-btn {
     width: 28px; height: 28px;
-    margin-bottom: 3px;
     border-radius: 8px;
     border: 1px solid transparent;
     background: transparent;
@@ -179,9 +238,11 @@ pub fn build_chrome_html() -> String {
     display: flex; align-items: center; justify-content: center;
     cursor: pointer;
     flex-shrink: 0;
+    transition: background-color 140ms var(--ease), color 140ms var(--ease);
   }
-  .new-tab-btn:hover { background: var(--surface-hover); color: var(--text); border-color: var(--border); }
+  .new-tab-btn:hover { background: var(--surface-hover); color: var(--text); }
 
+  /* Gezinti Çubuğu */
   .nav-bar {
     height: 46px;
     background: var(--bg-bar);
@@ -189,6 +250,7 @@ pub fn build_chrome_html() -> String {
     align-items: center;
     padding: 0 10px;
     gap: 5px;
+    border-top: 1px solid var(--border);
     border-bottom: 1px solid var(--border);
   }
   .icon-btn {
@@ -196,89 +258,103 @@ pub fn build_chrome_html() -> String {
     border-radius: 8px;
     border: none;
     background: transparent;
-    color: var(--muted);
-    font-size: 14px;
+    color: var(--text-2);
     display: flex; align-items: center; justify-content: center;
     cursor: pointer;
-    transition: background-color 140ms ease-out, color 140ms ease-out;
     flex-shrink: 0;
+    transition: background-color 130ms var(--ease), color 130ms var(--ease), transform 100ms var(--ease);
   }
   .icon-btn:hover { background: var(--surface-hover); color: var(--text); }
+  .icon-btn:active { transform: scale(0.95); }
   .icon-btn svg { width: 15px; height: 15px; }
-  .icon-btn.bookmarked { color: #FBBF24; }
+  .icon-btn.bookmarked { color: var(--warn); }
 
   .omnibox {
     flex: 1;
     height: 32px;
-    background: var(--surface);
+    background: var(--bg-recess);
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: 99px;
     display: flex;
     align-items: center;
-    padding: 0 6px 0 10px;
-    gap: 7px;
-    transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+    padding: 0 6px 0 12px;
+    gap: 8px;
+    margin: 0 6px;
+    transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease), background-color 150ms var(--ease);
   }
+  .omnibox:hover { border-color: var(--border-strong); }
   .omnibox:focus-within {
     border-color: var(--accent);
-    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.14);
+    background: var(--surface);
+    box-shadow: 0 0 0 3px var(--accent-ring);
   }
-  .lock-icon { width: 14px; height: 14px; color: var(--accent); flex-shrink: 0; }
+  .lock-icon { width: 13px; height: 13px; color: var(--ok); flex-shrink: 0; }
   .omnibox input {
     flex: 1;
     background: transparent;
     border: none;
     outline: none;
     color: var(--text);
-    font-size: 13px;
+    font-size: 12.5px;
+    font-family: inherit;
     user-select: text;
   }
-  .omnibox input::placeholder { color: #64748B; }
+  .omnibox input::placeholder { color: var(--muted); }
+
   .zoom-tag {
     font-size: 11px;
-    color: var(--accent);
-    padding: 2px 6px;
-    border-radius: 6px;
-    background: rgba(56,189,248,0.12);
+    font-variant-numeric: tabular-nums;
+    color: var(--accent-2);
+    background: var(--surface-hover);
+    padding: 2px 7px;
+    border-radius: 99px;
     cursor: pointer;
     display: none;
-    font-variant-numeric: tabular-nums;
+    font-weight: 600;
   }
   .zoom-tag.show { display: inline-block; }
 
   .shield-pill {
     height: 28px;
-    padding: 0 9px;
-    border-radius: 9px;
-    border: 1px solid rgba(34,197,94,0.32);
-    background: rgba(34,197,94,0.11);
-    color: #4ADE80;
+    padding: 0 10px;
+    border-radius: 99px;
+    border: 1px solid var(--ok-bd);
+    background: var(--ok-bg);
+    color: var(--ok);
     font-size: 12px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
     cursor: pointer;
     flex-shrink: 0;
+    transition: transform 110ms var(--ease), filter 120ms var(--ease);
   }
-  .shield-pill.off { border-color: var(--border); background: var(--surface); color: var(--muted); }
+  .shield-pill:hover { filter: brightness(1.1); }
+  .shield-pill:active { transform: scale(0.96); }
+  .shield-pill.off {
+    border-color: var(--border);
+    background: var(--surface);
+    color: var(--muted);
+  }
   .shield-pill svg { width: 13px; height: 13px; }
 
   .update-btn {
     display: none;
     height: 28px;
-    padding: 0 10px;
-    border-radius: 9px;
+    padding: 0 12px;
+    border-radius: 99px;
     border: none;
-    background: linear-gradient(135deg, var(--accent-2), var(--accent-3));
-    color: #FFF;
+    background: var(--accent);
+    color: var(--btn-fg);
     font-size: 12px;
     font-weight: 600;
     align-items: center;
     cursor: pointer;
     flex-shrink: 0;
   }
+  .update-btn:hover { filter: brightness(1.12); }
   .update-btn.show { display: flex; }
 
   /* Yer İmleri Çubuğu */
@@ -301,51 +377,57 @@ pub fn build_chrome_html() -> String {
     border-radius: 6px;
     border: none;
     background: transparent;
-    color: #CBD5E1;
-    font-size: 12px;
+    color: var(--text-2);
+    font-size: 11.5px;
     cursor: pointer;
     white-space: nowrap;
   }
-  .bm-chip:hover { background: var(--surface-hover); color: #FFF; }
+  .bm-chip:hover { background: var(--surface-hover); color: var(--text); }
 
   /* Açılır Paneller */
   .panel {
     display: none;
     position: fixed;
-    top: 88px;
+    top: 94px;
     right: 10px;
-    width: 365px;
-    max-height: calc(100vh - 100px);
+    width: 360px;
+    max-height: calc(100vh - 106px);
     overflow-y: auto;
-    background: rgba(12, 17, 30, 0.97);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border: 1px solid rgba(255,255,255,0.12);
+    background: var(--bg-panel);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid var(--border-strong);
     border-radius: 14px;
-    padding: 15px;
-    box-shadow: 0 22px 52px rgba(0,0,0,0.65);
+    padding: 16px;
+    box-shadow: var(--shadow);
     z-index: 999;
   }
   .panel.open { display: block; }
-  .panel.shifted { top: 118px; max-height: calc(100vh - 130px); }
+  .panel.shifted { top: 124px; max-height: calc(100vh - 136px); }
   .panel h3 {
     font-size: 14px;
     font-weight: 600;
-    margin-bottom: 11px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
   }
+
   .row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 8px 0;
-    border-bottom: 1px solid rgba(255,255,255,0.06);
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
     font-size: 12.5px;
-    gap: 8px;
+    color: var(--text-2);
+    gap: 10px;
   }
   .row:last-child { border-bottom: none; }
+
   .stat-box {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -353,127 +435,177 @@ pub fn build_chrome_html() -> String {
     margin-bottom: 10px;
   }
   .stat {
-    background: rgba(255,255,255,0.035);
+    background: var(--bg-recess);
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 9px;
+    padding: 10px;
     text-align: center;
     font-variant-numeric: tabular-nums;
   }
-  .stat b { display: block; font-size: 18px; color: #4ADE80; }
-  .stat span { font-size: 11.5px; color: var(--muted); }
+  .stat b { display: block; font-size: 20px; color: var(--ok); }
+  .stat span { font-size: 11px; color: var(--muted); }
 
   .toggle {
-    position: relative; width: 36px; height: 20px;
-    background: #27324B; border-radius: 20px; cursor: pointer;
-    transition: background-color 150ms ease-out; border: none;
+    position: relative;
+    width: 38px;
+    height: 21px;
+    background: var(--surface-hover);
+    border: 1px solid var(--border-strong);
+    border-radius: 99px;
+    cursor: pointer;
     flex-shrink: 0;
+    transition: background-color 150ms var(--ease), border-color 150ms var(--ease);
   }
-  .toggle.on { background: var(--shield); }
   .toggle::after {
-    content: ''; position: absolute; top: 3px; left: 3px;
-    width: 14px; height: 14px; border-radius: 50%; background: #FFF;
-    transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    content: '';
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 15px; height: 15px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    transition: transform 150ms var(--ease);
   }
-  .toggle.on::after { transform: translateX(16px); }
+  .toggle.on {
+    background: var(--ok);
+    border-color: var(--ok);
+  }
+  .toggle.on::after { transform: translateX(17px); }
 
   select, .field-input {
-    background: #070B14;
+    background: var(--bg-recess);
     color: var(--text);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-strong);
     border-radius: 8px;
     padding: 6px 9px;
-    font-size: 12.5px;
+    font-size: 12px;
+    font-family: inherit;
     outline: none;
     user-select: text;
   }
+  select:focus, .field-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-ring); }
   .field-input { width: 100%; margin-top: 5px; }
+
   .btn-primary {
     width: 100%;
     margin-top: 9px;
-    padding: 8px;
+    padding: 8.5px 12px;
     border-radius: 9px;
     border: none;
-    background: linear-gradient(135deg, var(--accent-2), var(--accent-3));
-    color: #FFF;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: var(--btn-fg);
     font-weight: 600;
     font-size: 12.5px;
     cursor: pointer;
+    transition: filter 130ms var(--ease);
   }
+  .btn-primary:hover { filter: brightness(1.09); }
+
   .btn-secondary {
     width: 100%;
     margin-top: 7px;
-    padding: 7px;
+    padding: 7.5px 12px;
     border-radius: 9px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-strong);
     background: var(--surface);
     color: var(--text);
-    font-size: 12.5px;
+    font-size: 12px;
+    font-weight: 500;
     cursor: pointer;
   }
   .btn-secondary:hover { background: var(--surface-hover); }
+  .btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; }
 
   .list-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 7px 8px;
+    padding: 7px 9px;
     border-radius: 8px;
     cursor: pointer;
-    font-size: 12.5px;
+    font-size: 12px;
   }
   .list-item:hover { background: var(--surface-hover); }
   .list-item span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; flex: 1; }
-  .list-item button { border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; }
+  .list-item button { border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; padding: 0 4px; }
+  .list-item button:hover { color: var(--danger); }
 
   .vault-card {
-    background: rgba(255,255,255,0.035);
+    background: var(--bg-recess);
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 10px;
+    padding: 10px 11px;
     margin-bottom: 8px;
   }
-  .vault-origin { font-size: 12px; font-weight: 600; color: var(--accent); word-break: break-all; }
+  .vault-origin { font-size: 11.5px; font-weight: 600; color: var(--accent-2); word-break: break-all; }
   .vault-user { font-size: 12px; color: var(--text); margin-top: 2px; user-select: text; }
-  .vault-pass { font-size: 12px; color: var(--muted); margin-top: 2px; user-select: text; }
-  .vault-actions { display: flex; gap: 5px; margin-top: 7px; }
+  .vault-pass { font-size: 11.5px; color: var(--muted); margin-top: 2px; user-select: text; }
+  .vault-actions { display: flex; gap: 5px; margin-top: 8px; }
+
   .mini-btn {
-    flex: 1; height: 25px; border-radius: 6px; border: 1px solid var(--border);
-    background: var(--surface); color: var(--text); font-size: 11.5px; cursor: pointer;
+    flex: 1;
+    height: 26px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
   }
   .mini-btn:hover { background: var(--surface-hover); }
-  .mini-btn.del { flex: 0 0 38px; color: #FB7185; }
+  .mini-btn.del { flex: 0 0 38px; color: var(--danger); background: var(--danger-bg); border-color: transparent; }
+  .mini-btn.accent {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border-color: transparent;
+    color: #FFFFFF;
+    font-weight: 600;
+  }
+  .mini-btn.accent:hover { filter: brightness(1.08); }
 
-  .muted-note { font-size: 11.5px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+  .muted-note { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+  .link-btn { border: none; background: transparent; color: var(--accent-2); cursor: pointer; font-size: 12px; font-weight: 500; }
+  .link-btn:hover { text-decoration: underline; }
+  .link-btn.danger { color: var(--danger); }
 
-  /* Sayfada Bul Barı */
+  /* Sayfada Bul */
   .find-bar {
     display: none;
     position: fixed;
-    top: 88px; right: 16px;
-    background: #10172A;
-    border: 1px solid rgba(255,255,255,0.14);
+    top: 94px; right: 12px;
+    background: var(--bg-panel);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border-strong);
     border-radius: 12px;
     padding: 6px 8px;
-    gap: 6px;
+    gap: 5px;
     align-items: center;
-    box-shadow: 0 14px 36px rgba(0,0,0,0.58);
+    box-shadow: var(--shadow);
     z-index: 1050;
   }
   .find-bar.open { display: flex; }
   .find-bar input {
-    width: 190px; background: #070B14; color: var(--text);
-    border: 1px solid var(--border); border-radius: 7px;
-    padding: 5px 8px; font-size: 12.5px; outline: none; user-select: text;
+    width: 190px;
+    background: var(--bg-recess);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 12px;
+    outline: none;
+    user-select: text;
   }
+  .find-bar input:focus { border-color: var(--accent); }
 
   /* Komut Paleti (Ctrl+K) */
   .cmd-backdrop {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(3,5,10,0.58);
+    background: rgba(5, 8, 14, 0.52);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
     z-index: 1100;
     align-items: flex-start;
     justify-content: center;
@@ -481,55 +613,94 @@ pub fn build_chrome_html() -> String {
   }
   .cmd-backdrop.open { display: flex; }
   .cmd-box {
-    width: 460px; max-width: 92vw;
-    background: #0E1426;
-    border: 1px solid rgba(255,255,255,0.15);
+    width: 480px; max-width: 92vw;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-strong);
     border-radius: 14px;
-    padding: 10px;
-    box-shadow: 0 24px 64px rgba(0,0,0,0.7);
+    padding: 12px;
+    box-shadow: var(--shadow);
   }
   .cmd-box input {
     width: 100%; height: 38px;
-    background: #070B14; color: var(--text);
-    border: 1px solid var(--border); border-radius: 9px;
-    padding: 0 12px; font-size: 13.5px; outline: none; user-select: text;
+    background: var(--bg-recess);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 0 13px;
+    font-size: 13.5px;
+    outline: none;
+    user-select: text;
     margin-bottom: 8px;
   }
-  .cmd-list { max-height: 280px; overflow-y: auto; }
+  .cmd-box input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+  .cmd-list { max-height: 290px; overflow-y: auto; }
 
   .toast {
     display: none;
     position: fixed;
-    top: 88px; left: 50%;
+    top: 94px; left: 50%;
     transform: translateX(-50%);
-    background: #131B2E;
-    border: 1px solid rgba(56,189,248,0.45);
+    background: var(--bg-panel);
+    border: 1px solid var(--accent);
     color: var(--text);
-    padding: 7px 15px;
-    border-radius: 20px;
-    font-size: 12.5px;
-    box-shadow: 0 10px 28px rgba(0,0,0,0.5);
+    padding: 7px 16px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 500;
+    box-shadow: var(--shadow);
     z-index: 1200;
   }
   .toast.show { display: block; }
 
   @media (prefers-reduced-motion: reduce) {
-    .tab, .icon-btn, .omnibox, .toggle, .toggle::after { transition: none !important; }
+    .tab, .icon-btn, .omnibox, .toggle, .toggle::after, .shield-pill { transition: none !important; }
   }
+  .tab { border-radius: 10px 10px 4px 4px; }
+  .tab-fav { width: 14px; height: 14px; flex: none; border-radius: 3px; }
+  .tab-spin { width: 12px; height: 12px; flex: none; border: 2px solid var(--border-strong); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .omnibox.busy { box-shadow: inset 0 -2px 0 var(--accent); }
+  #sug { display: none; position: fixed; z-index: 200; padding: 6px; background: var(--bg-panel); color: var(--text); border: 1px solid var(--border-strong); border-radius: 12px; box-shadow: var(--shadow); }
+  .sug-row { display: flex; gap: 10px; padding: 8px 10px; border-radius: 8px; white-space: nowrap; overflow: hidden; cursor: pointer; font-size: 13px; }
+  .sug-row b { font-weight: 500; max-width: 55%; overflow: hidden; text-overflow: ellipsis; }
+  .sug-row span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+  .sug-row:hover, .sug-row.on { background: var(--surface-hover); }
+  /* v2.1 görünüm: bağlı sekmeler, hap biçimli adres çubuğu */
+  .tabs-bar { border-bottom: 0; }
+  .tabs-list { align-items: flex-end; align-self: stretch; }
+  .tab { height: 34px; border: 0; border-radius: 11px 11px 0 0; position: relative; max-width: 240px; }
+  .tab.active { background: var(--bg-bar); box-shadow: none; font-weight: 500; }
+  .tab::before, .tab::after { display: none; }
+  .tab:not(.active):not(:hover) { box-shadow: inset -1px 0 0 0 var(--border); }
+  .tab .tab-act { display: none; }
+  .tab:hover .tab-act, .tab .tab-act.muted { display: inline-flex; align-items: center; justify-content: center; }
+  .tab.pinned:hover .tab-act { display: none; }
+  .tab-close { border-radius: 50%; }
+  .new-tab-btn { border-radius: 50%; align-self: center; }
+  .icon-btn { border-radius: 50%; width: 32px; height: 32px; flex: none; }
+  .icon-btn svg { width: 17px; height: 17px; }
+  .omnibox { border-radius: 999px; height: 34px; border-color: transparent; background: var(--bg-recess); }
+  .omnibox:hover { background: var(--surface); }
+  .omnibox:focus-within { background: var(--bg); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+  .panel { border-radius: 16px; padding: 18px; }
+  .acct, .acct #acctForm { display: flex; flex-direction: column; gap: 8px; }
+  .acct { margin-bottom: 16px; }
+  .acct input, .acct button { font: inherit; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border-strong); background: var(--bg-recess); color: var(--text); }
+  .acct button { cursor: pointer; }
+  .acct small { color: var(--muted); }
 </style>
 </head>
 <body>
   <div class="tabs-bar">
     <div class="brand" title="VELA Tarayıcı">
-      <svg viewBox="0 0 64 64" fill="none">
-        <rect x="2" y="2" width="60" height="60" rx="16" fill="#0B1020" stroke="url(#cvr)" stroke-width="2.5"/>
-        <path d="M13 17 L24 17 L33 45 L28 50 Z" fill="url(#cvl)"/>
-        <path d="M51 17 L40 17 L31 45 L36 50 Z" fill="url(#cvr2)"/>
-        <path d="M32 27 L37 17 L41 17 L32 39 L23 17 L27 17 Z" fill="#FFFFFF"/>
+      <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <rect x="2" y="2" width="60" height="60" rx="16" fill="#0F172A" stroke="url(#vl-ring)" stroke-width="2.5"/>
+        <path d="M15 17 L25 17 L33.5 45 L28 49 Z" fill="url(#vl-l)"/>
+        <path d="M49 17 L39 17 L30.5 45 L36 49 Z" fill="url(#vl-r)"/>
         <defs>
-          <linearGradient id="cvl" x1="0" y1="0" x2="64" y2="64"><stop stop-color="#38BDF8"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient>
-          <linearGradient id="cvr2" x1="0" y1="0" x2="64" y2="64"><stop stop-color="#A855F7"/><stop offset="1" stop-color="#22D3EE"/></linearGradient>
-          <linearGradient id="cvr" x1="0" y1="0" x2="64" y2="64"><stop stop-color="#38BDF8"/><stop offset="1" stop-color="#A855F7"/></linearGradient>
+          <linearGradient id="vl-l" x1="15" y1="17" x2="34" y2="49"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#93C5FD"/></linearGradient>
+          <linearGradient id="vl-r" x1="49" y1="17" x2="30" y2="49"><stop stop-color="#38BDF8"/><stop offset="1" stop-color="#3B82F6"/></linearGradient>
+          <linearGradient id="vl-ring" x1="0" y1="0" x2="64" y2="64"><stop stop-color="#38BDF8" stop-opacity="0.7"/><stop offset="1" stop-color="#3B82F6" stop-opacity="0.4"/></linearGradient>
         </defs>
       </svg>
       <span>VELA</span>
@@ -541,10 +712,10 @@ pub fn build_chrome_html() -> String {
 
   <div class="nav-bar">
     <button class="icon-btn" id="backBtn" title="Geri">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
     </button>
     <button class="icon-btn" id="fwdBtn" title="İleri">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
     </button>
     <button class="icon-btn" id="reloadBtn" title="Yenile (Ctrl+R)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
@@ -554,10 +725,10 @@ pub fn build_chrome_html() -> String {
     </button>
 
     <div class="omnibox">
-      <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-      <input id="urlInput" type="text" placeholder="Web adresi girin, arayın veya Ctrl+K ile komut açın" autocomplete="off" spellcheck="false" />
+      <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      <input id="urlInput" type="text" placeholder="Web adresi gir, ara veya Ctrl+K ile komut aç" autocomplete="off" spellcheck="false" />
       <span class="zoom-tag" id="zoomTag" title="Yakınlaştırmayı sıfırla (Ctrl+0)">100%</span>
-      <button class="icon-btn" id="bookmarkBtn" style="width:24px;height:24px" title="Yer imlerine ekle (Ctrl+D)">
+      <button class="icon-btn" id="bookmarkBtn" style="width:24px;height:24px;border-radius:99px" title="Yer imlerine ekle (Ctrl+D)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.7 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/></svg>
       </button>
     </div>
@@ -595,9 +766,9 @@ pub fn build_chrome_html() -> String {
   <!-- Sayfada Bul -->
   <div class="find-bar" id="findBar">
     <input id="findInput" type="text" placeholder="Sayfada bul..." />
-    <button class="mini-btn" id="findPrev" style="flex:0 0 28px">↑</button>
-    <button class="mini-btn" id="findNext" style="flex:0 0 28px">↓</button>
-    <button class="mini-btn" id="findClose" style="flex:0 0 28px">×</button>
+    <button class="mini-btn" id="findPrev" style="flex:0 0 26px">↑</button>
+    <button class="mini-btn" id="findNext" style="flex:0 0 26px">↓</button>
+    <button class="mini-btn" id="findClose" style="flex:0 0 26px">×</button>
   </div>
 
   <!-- Komut Paleti (Ctrl+K) -->
@@ -629,25 +800,28 @@ pub fn build_chrome_html() -> String {
     <h3><span>Şifre kasası</span><button class="toggle on" id="tglAutoPass"></button></h3>
     <input class="field-input" id="vaultSearch" placeholder="Site veya kullanıcı ara..." style="margin-top:0;margin-bottom:8px;" />
     <button class="btn-secondary" id="genPassBtn" style="margin-top:0;margin-bottom:10px;">Güçlü şifre üret ve kopyala</button>
+    <button class="btn-secondary" id="csvBtn" style="margin-top:0;margin-bottom:6px;">CSV’den şifre içe aktar</button>
+    <input type="file" id="csvFile" accept=".csv,text/csv" hidden />
+    <p id="csvInfo" style="font-size:11.5px;color:var(--muted);margin:0 0 10px;">Chrome: Google Şifre Yöneticisi → Ayarlar → Şifreleri dışa aktar.</p>
     <div id="vaultList"></div>
   </div>
 
   <!-- İndirmeler -->
   <div class="panel" id="dlPanel">
-    <h3><span>İndirmeler</span><button id="openDlBtn" style="border:none;background:transparent;color:var(--accent);cursor:pointer;font-size:12px;">Klasörü aç</button></h3>
+    <h3><span>İndirmeler</span><button id="openDlBtn" class="link-btn">Klasörü aç</button></h3>
     <div class="vault-card" style="margin-bottom:10px;">
       <div class="vault-origin" id="dlActiveLabel">Aktif sekmeyi indir</div>
-      <div class="vault-actions" style="margin-top:8px;">
+      <div class="vault-actions">
         <button class="mini-btn" id="dlPageBtn" title="Aktif web sayfasını çevrimdışı HTML olarak kaydet">Web Sayfası</button>
-        <button class="mini-btn" id="dlVideoBtn" title="YouTube, Twitch, Kick veya desteklenen videoyu indir">Video (MP4)</button>
+        <button class="mini-btn accent" id="dlVideoBtn" title="YouTube, Twitch, Kick veya desteklenen videoyu indir">Video (MP4)</button>
         <button class="mini-btn" id="dlAudioBtn" title="Sadece sesi indir">Ses (MP3)</button>
       </div>
-      <div class="muted-note" style="font-size:10.5px;margin-top:6px;">Video indirmeleri için yt-dlp ilk kullanımda otomatik kurulur.</div>
+      <div class="muted-note">Video indirmeleri için yt-dlp ilk kullanımda otomatik kurulur.</div>
     </div>
     <div class="vault-card" style="margin-bottom:10px;">
       <div class="vault-user" style="font-size:11.5px;color:var(--muted);">Bağlantıdan indir (isteğe bağlı)</div>
       <input class="field-input" id="dlCustomUrl" placeholder="https://youtube.com/watch?v=... veya site adresi" style="margin-top:5px;" />
-      <div class="vault-actions" style="margin-top:7px;">
+      <div class="vault-actions">
         <button class="mini-btn" id="dlCustomPageBtn">Sayfa</button>
         <button class="mini-btn" id="dlCustomVideoBtn">Video</button>
         <button class="mini-btn" id="dlCustomAudioBtn">Ses</button>
@@ -664,21 +838,31 @@ pub fn build_chrome_html() -> String {
 
   <!-- Geçmiş -->
   <div class="panel" id="histPanel">
-    <h3><span>Geçmiş</span><button id="clearHistBtn" style="border:none;background:transparent;color:#FB7185;cursor:pointer;font-size:12px;">Temizle</button></h3>
+    <h3><span>Geçmiş</span><button id="clearHistBtn" class="link-btn danger">Temizle</button></h3>
     <input class="field-input" id="histSearch" placeholder="Geçmişte ara..." style="margin-top:0;margin-bottom:8px;" />
     <div id="histList"></div>
   </div>
 
   <!-- Ayarlar -->
   <div class="panel" id="settingsPanel">
-    <h3><span>VELA ayarları</span><span id="verLabel" style="font-size:12px;color:var(--muted);">v2.0.0</span></h3>
+    <div class="acct">
+      <b id="acctTitle">Hesap</b>
+      <div id="acctForm">
+        <input id="acctName" placeholder="Kullanıcı adı" autocomplete="off">
+        <input id="acctPass" type="password" placeholder="Parola (en az 6 karakter)">
+        <button id="acctLogin">Giriş yap</button> <button id="acctReg">Hesap oluştur</button>
+      </div>
+      <button id="acctOut">Çıkış yap</button>
+      <small id="acctInfo">Hesap bu bilgisayarda saklanır. Giriş veya çıkışta VELA yeniden başlar.</small>
+    </div>
+    <h3><span>VELA ayarları</span><span id="verLabel" style="font-size:11.5px;color:var(--muted);font-weight:500;">v2.0.0</span></h3>
     <div class="row">
       <span>Tema</span>
       <select id="themeSel">
-        <option value="aurora">Aurora</option>
-        <option value="obsidian">Gece (Obsidian)</option>
-        <option value="crimson">Kızıl (Crimson)</option>
-        <option value="emerald">Zümrüt (Emerald)</option>
+        <option value="aurora">Gece (Midnight)</option>
+        <option value="obsidian">Buz (Açık)</option>
+        <option value="crimson">Yakut (Rose)</option>
+        <option value="emerald">Zümrüt (Mint)</option>
       </select>
     </div>
     <div class="row">
@@ -697,15 +881,26 @@ pub fn build_chrome_html() -> String {
     <div class="row"><span>Otomatik güncelleme</span><button class="toggle on" id="tglAutoUpd"></button></div>
     <div class="row">
       <span>Yakınlaştırma</span>
-      <div style="display:flex;gap:5px;">
-        <button class="mini-btn" id="zoomOutBtn" style="width:28px;flex:none">-</button>
+      <div style="display:flex;gap:4px;">
+        <button class="mini-btn" id="zoomOutBtn" style="width:26px;flex:none">-</button>
         <button class="mini-btn" id="zoomResetBtn" style="width:48px;flex:none">100%</button>
-        <button class="mini-btn" id="zoomInBtn" style="width:28px;flex:none">+</button>
+        <button class="mini-btn" id="zoomInBtn" style="width:26px;flex:none">+</button>
       </div>
     </div>
+    <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+      <div style="font-size:12px;font-weight:600;margin-bottom:6px;color:var(--text);">Diğer tarayıcılardan aktar</div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">Yer imi, geçmiş, kayıtlı şifreler, giriş ve otomatik doldurma e-postalarını geçirir.</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+        <button class="mini-btn" id="impChromeBtn">Chrome</button>
+        <button class="mini-btn" id="impBraveBtn">Brave</button>
+        <button class="mini-btn" id="impOperaBtn">Opera GX</button>
+        <button class="mini-btn" id="impAllBtn">Hepsini aktar</button>
+      </div>
+      <div id="importStatus" class="muted-note" style="text-align:left;margin-top:6px;"></div>
+    </div>
     <div style="margin-top:8px;">
-      <label style="font-size:12px;color:var(--muted);">GitHub deposu (sahip/depo)</label>
-      <input class="field-input" id="repoInput" placeholder="kullaniciadi/vela-browser" />
+      <label style="font-size:11.5px;color:var(--muted);">GitHub deposu (sahip/depo)</label>
+      <input class="field-input" id="repoInput" placeholder="rivendeniz/Vela-Browser" />
     </div>
     <button class="btn-primary" id="saveSettingsBtn">Ayarları kaydet</button>
     <button class="btn-secondary" id="printBtn">Sayfayı yazdır (Ctrl+P)</button>
@@ -716,6 +911,7 @@ pub fn build_chrome_html() -> String {
 <script>
   const send = (msg) => window.ipc.postMessage(JSON.stringify(msg));
   const revealedVault = new Set();
+  let reloadIcon = '';
   const PANELS = ['shieldPanel', 'vaultPanel', 'dlPanel', 'bmPanel', 'histPanel', 'settingsPanel'];
 
   let state = {
@@ -764,12 +960,13 @@ pub fn build_chrome_html() -> String {
     toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
   };
   window.setUpdateStatus = (t) => { document.getElementById('updateStatus').textContent = t; };
+  window.setImportStatus = (t) => { document.getElementById('importStatus').textContent = t; };
   window.focusUrlBar = () => { const i = document.getElementById('urlInput'); i.focus(); i.select(); };
 
   function openFind() {
     PANELS.forEach(p => document.getElementById(p).classList.remove('open'));
     document.getElementById('findBar').classList.add('open');
-    send({ type: 'panel_toggle', open: true });
+    send({ type: 'panel_toggle', open: true, find: true });
     document.getElementById('findInput').focus();
     document.getElementById('findInput').select();
   }
@@ -792,6 +989,7 @@ pub fn build_chrome_html() -> String {
     { label: 'Tam ekran (F11)', run: () => send({ type: 'toggle_fullscreen' }) },
     { label: 'Yazdır (Ctrl+P)', run: () => send({ type: 'print' }) },
     { label: 'Geliştirici araçları (F12)', run: () => send({ type: 'devtools' }) },
+    { label: 'Diğer tarayıcılardan veri aktar (Chrome/Brave/Opera GX)', run: () => { openPanel('settingsPanel'); send({ type: 'import_browser', source: 'all' }); } },
     { label: 'Ayarları aç', run: () => openPanel('settingsPanel') },
   ];
 
@@ -909,7 +1107,6 @@ pub fn build_chrome_html() -> String {
     applyTheme(state.settings.theme);
     document.getElementById('verLabel').textContent = 'v' + state.version;
 
-    // Yer imleri çubuğu
     const bmBar = document.getElementById('bmBar');
     bmBar.classList.toggle('show', !!state.settings.show_bookmarks_bar);
     PANELS.forEach(p => document.getElementById(p).classList.toggle('shifted', !!state.settings.show_bookmarks_bar));
@@ -922,13 +1119,18 @@ pub fn build_chrome_html() -> String {
       bmBar.appendChild(chip);
     });
 
-    // Sekmeler
     const list = document.getElementById('tabsList');
     list.innerHTML = '';
     state.tabs.forEach(t => {
       const div = document.createElement('div');
       div.className = 'tab' + (t.id === state.activeId ? ' active' : '') + (t.pinned ? ' pinned' : '') + (t.incognito ? ' incognito' : '');
-      const dot = document.createElement('span'); dot.className = 'tab-dot';
+      let dot = document.createElement('span'); dot.className = 'tab-dot';
+      if (t.loading) dot.className = 'tab-spin';
+      else if (!t.incognito && /^https?:/.test(t.url)) {
+        const img = document.createElement('img'); img.className = 'tab-fav'; img.alt = '';
+        img.src = new URL('/favicon.ico', t.url).href;
+        const fallback = dot; img.onerror = () => img.replaceWith(fallback); dot = img;
+      }
       const title = document.createElement('span'); title.className = 'tab-title';
       title.textContent = (t.incognito ? '◐ ' : '') + (t.title || 'Yeni Sekme');
 
@@ -964,11 +1166,26 @@ pub fn build_chrome_html() -> String {
         else if (e.target === pinBtn) send({ type: 'toggle_pin', id: t.id });
         else { closeAllOverlays(); send({ type: 'switch_tab', id: t.id }); }
       };
+      div.title = t.title || 'Yeni Sekme';
+      div.onauxclick = (e) => { if (e.button === 1) send({ type: 'close_tab', id: t.id }); };
+      div.draggable = true;
+      div.ondragstart = (e) => e.dataTransfer.setData('text/plain', String(t.id));
+      div.ondragover = (e) => e.preventDefault();
+      div.ondrop = (e) => { e.preventDefault(); const id = Number(e.dataTransfer.getData('text/plain')); if (id) send({ type: 'move_tab', id, to_id: t.id }); };
       list.appendChild(div);
     });
 
     const active = state.tabs.find(t => t.id === state.activeId);
     const urlInp = document.getElementById('urlInput');
+    document.getElementById('acctTitle').textContent = state.account ? 'Hesap: ' + state.account : 'Hesap (misafir)';
+    document.getElementById('acctForm').style.display = state.account ? 'none' : 'flex';
+    document.getElementById('acctOut').style.display = state.account ? 'block' : 'none';
+    const rb = document.getElementById('reloadBtn');
+    reloadIcon = reloadIcon || rb.innerHTML;
+    const busy = !!(active && active.loading);
+    rb.innerHTML = busy ? '✕' : reloadIcon;
+    rb.title = busy ? 'Durdur' : 'Yenile (Ctrl+R)';
+    document.querySelector('.omnibox').classList.toggle('busy', busy);
     if (document.activeElement !== urlInp && active) {
       urlInp.value = active.url === 'vela://yeni' ? '' : active.url;
     }
@@ -1019,7 +1236,6 @@ pub fn build_chrome_html() -> String {
     renderVault();
     renderHistory();
 
-    // İndirmeler
     const dlLbl = document.getElementById('dlActiveLabel');
     if (dlLbl) {
       dlLbl.textContent = active && active.is_video_site
@@ -1045,7 +1261,6 @@ pub fn build_chrome_html() -> String {
       });
     }
 
-    // Yer imleri
     const bmList = document.getElementById('bmList');
     bmList.innerHTML = '';
     if (!state.bookmarks.length) {
@@ -1065,7 +1280,6 @@ pub fn build_chrome_html() -> String {
     }
   };
 
-  // Güçlü şifre üretici (kriptografik crypto.getRandomValues)
   document.getElementById('genPassBtn').onclick = () => {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*_-+=';
     const arr = new Uint32Array(20);
@@ -1083,7 +1297,10 @@ pub fn build_chrome_html() -> String {
   document.getElementById('newIncogBtn').onclick = () => { closeAllOverlays(); send({ type: 'new_incognito_tab' }); };
   document.getElementById('backBtn').onclick = () => send({ type: 'back' });
   document.getElementById('fwdBtn').onclick = () => send({ type: 'forward' });
-  document.getElementById('reloadBtn').onclick = () => send({ type: 'reload' });
+  document.getElementById('reloadBtn').onclick = () => {
+    const a = state.tabs.find(t => t.id === state.activeId);
+    send({ type: a && a.loading ? 'stop' : 'reload' });
+  };
   document.getElementById('homeBtn').onclick = () => { closeAllOverlays(); send({ type: 'navigate', url: 'vela://yeni' }); };
   document.getElementById('bookmarkBtn').onclick = () => send({ type: 'toggle_bookmark' });
   document.getElementById('pipBtn').onclick = () => send({ type: 'pip' });
@@ -1128,6 +1345,10 @@ pub fn build_chrome_html() -> String {
     window.setUpdateStatus('Güncellemeler denetleniyor...');
     send({ type: 'check_update' });
   };
+  document.getElementById('impChromeBtn').onclick = () => send({ type: 'import_browser', source: 'chrome' });
+  document.getElementById('impBraveBtn').onclick = () => send({ type: 'import_browser', source: 'brave' });
+  document.getElementById('impOperaBtn').onclick = () => send({ type: 'import_browser', source: 'operagx' });
+  document.getElementById('impAllBtn').onclick = () => send({ type: 'import_browser', source: 'all' });
   document.getElementById('updateBtn').onclick = () => {
     send({ type: 'install_update' });
     window.showToast('Güncelleme indiriliyor, lütfen bekleyin...');
@@ -1139,6 +1360,62 @@ pub fn build_chrome_html() -> String {
       if (val) { closeAllOverlays(); send({ type: 'navigate', url: val }); e.target.blur(); }
     } else if (e.key === 'Escape') { e.target.blur(); closeAllOverlays(); }
   });
+
+  // Adres çubuğu önerileri (yer imleri + geçmiş)
+  const urlBox = document.getElementById('urlInput');
+  const sug = document.createElement('div'); sug.id = 'sug'; document.body.appendChild(sug);
+  let picks = [], sel = -1;
+  const hideSug = (release) => {
+    if (sug.style.display !== 'block') return;
+    sug.style.display = 'none'; picks = []; sel = -1;
+    if (release) send({ type: 'panel_toggle', open: false });
+  };
+  const go = (url) => { hideSug(true); urlBox.blur(); send({ type: 'navigate', url }); };
+  urlBox.addEventListener('input', () => {
+    const q = urlBox.value.trim().toLocaleLowerCase('tr');
+    const seen = new Set();
+    const all = [...(state.bookmarks || []), ...[...(state.history || [])].reverse()];
+    const found = !q ? [] : all.filter(h => {
+      if (seen.has(h.url) || !((h.title || '') + ' ' + h.url).toLocaleLowerCase('tr').includes(q)) return false;
+      seen.add(h.url); return true;
+    }).slice(0, 7);
+    if (!found.length) return hideSug(true);
+    if (sug.style.display !== 'block') { closeAllOverlays(); send({ type: 'panel_toggle', open: true }); }
+    picks = found; sel = -1; sug.innerHTML = '';
+    const r = document.querySelector('.omnibox').getBoundingClientRect();
+    Object.assign(sug.style, { display: 'block', left: r.left + 'px', top: (r.bottom + 4) + 'px', width: r.width + 'px' });
+    found.forEach(h => {
+      const row = document.createElement('div'); row.className = 'sug-row';
+      const a = document.createElement('b'); a.textContent = h.title || h.url;
+      const b = document.createElement('span'); b.textContent = h.url;
+      row.append(a, b); row.onmousedown = (e) => { e.preventDefault(); go(h.url); };
+      sug.appendChild(row);
+    });
+  });
+  urlBox.addEventListener('keydown', (e) => {
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && picks.length) {
+      e.preventDefault();
+      sel = (sel + (e.key === 'ArrowDown' ? 1 : sel < 0 ? 0 : -1) + picks.length) % picks.length;
+      [...sug.children].forEach((c, i) => c.classList.toggle('on', i === sel));
+      urlBox.value = picks[sel].url;
+    } else if (e.key === 'Enter' || e.key === 'Escape') { hideSug(true); }
+  });
+  urlBox.addEventListener('blur', () => hideSug(true));
+
+  const acct = (action) => send({ type: 'account', action, name: document.getElementById('acctName').value, password: document.getElementById('acctPass').value });
+  document.getElementById('acctLogin').onclick = () => acct('login');
+  document.getElementById('acctReg').onclick = () => acct('register');
+  document.getElementById('acctOut').onclick = () => acct('logout');
+  window.accountMsg = (t) => { document.getElementById('acctInfo').textContent = t; };
+
+  const csvFile = document.getElementById('csvFile');
+  document.getElementById('csvBtn').onclick = () => csvFile.click();
+  csvFile.onchange = async () => {
+    const f = csvFile.files[0];
+    if (f) send({ type: 'import_csv', text: await f.text() });
+    csvFile.value = '';
+  };
+  window.csvMsg = (t) => { document.getElementById('csvInfo').textContent = t; };
 
   function tg(key) { send({ type: 'toggle_setting', key }); }
   document.getElementById('tglMaster').onclick = () => tg('adblock_enabled');

@@ -39,6 +39,14 @@ jobs:
       - name: Release sürümünü derle
         run: cargo build --release
 
+      - name: Kurulum programını oluştur (Inno Setup)
+        shell: pwsh
+        run: |
+          choco install innosetup --version=6.3.3 --allow-downgrade -y --no-progress
+          $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" installer.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: Paketleri hazırla
         shell: pwsh
         run: |
@@ -73,7 +81,8 @@ jobs:
             - **Otomatik Güncelleme:** Kurulu VELA bu sürümü otomatik algılar ve tek tıkla günceller
 
             ### Kurulum
-            `VELA.exe` dosyasını indirip doğrudan çalıştırın (taşınabilir, kurulum gerekmez).
+            **`VELA_Kurulum.exe`** dosyasını indirip çalıştırın. `VELA.exe` otomatik güncelleme ve taşınabilir kullanım içindir.
           files: |
+            dist/VELA_Kurulum.exe
             dist/VELA.exe
             VELA-Windows-x64.zip

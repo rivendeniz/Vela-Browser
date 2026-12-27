@@ -1,7 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod accounts;
 mod adblock;
 mod downloader;
+mod importer;
 mod storage;
 mod ui_chrome;
 mod ui_newtab;
@@ -21,6 +23,15 @@ use wry::{NewWindowResponse, Rect, WebView, WebViewBuilder};
 const BASE_CHROME_HEIGHT: f64 = 84.0;
 const BM_BAR_HEIGHT: f64 = 30.0;
 const NEW_TAB_URL: &str = "vela://yeni";
+// Sayfa odaktayken de tarayıcı kısayolları çalışsın.
+const SHORTCUT_JS: &str = r#"addEventListener('keydown', e => {
+  if (!e.isTrusted) return;
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey && !e.altKey && /^([tnwlkfrdhjpb0-9+=-]|tab)$/.test(k)) || k === 'f11' || k === 'f12') {
+    e.preventDefault(); e.stopPropagation();
+    window.ipc.postMessage(JSON.stringify({type:'shortcut', key:e.key, ctrl:e.ctrlKey, shift:e.shiftKey}));
+  }
+}, true);"#;
 
 #[derive(Debug)]
 enum UserEvent {
@@ -36,6 +47,7 @@ enum UserEvent {
     Toast(String),
     UpdateResult(Result<Option<updater::UpdateInfo>, String>, bool),
     InstallResult(Result<(), String>),
+    ImportDone(importer::ImportBundle),
 }
 
 struct Tab {
@@ -47,6 +59,7 @@ struct Tab {
     muted: bool,
     incognito: bool,
     zoom: f64,
+    loading: bool,
     webview: WebView,
 }
 
@@ -61,6 +74,7 @@ struct TabDto {
     incognito: bool,
     zoom: f64,
     is_video_site: bool,
+    loading: bool,
 }
 
 #[derive(Deserialize)]
@@ -112,6 +126,20 @@ enum ChromeMsg {
     Forward,
     #[serde(rename = "reload")]
     Reload,
+    #[serde(rename = "account")]
+    Account {
+        action: String,
+        #[serde(default)]
+        name: String,
+        #[serde(default)]
+        password: String,
+    },
+    #[serde(rename = "import_csv")]
+    ImportCsv { text: String },
+    #[serde(rename = "stop")]
+    Stop,
+    #[serde(rename = "move_tab")]
+    MoveTab { id: usize, to_id: usize },
     #[serde(rename = "devtools")]
     DevTools,
     #[serde(rename = "toggle_fullscreen")]
@@ -133,16 +161,24 @@ enum ChromeMsg {
         github_repo: String,
     },
     #[serde(rename = "panel_toggle")]
-    PanelToggle { open: bool },
+    PanelToggle {
+        open: bool,
+        #[serde(default)]
+        find: bool,
+    },
     #[serde(rename = "check_update")]
     CheckUpdate,
     #[serde(rename = "install_update")]
     InstallUpdate,
+    #[serde(rename = "import_browser")]
+    ImportBrowser { source: String },
 }
 
 #[derive(Deserialize)]
 #[serde(tag = "type")]
 enum ContentMsg {
+    #[serde(rename = "shortcut")]
+    Shortcut { key: String, ctrl: bool, shift: bool },
     #[serde(rename = "ad_blocked")]
     AdBlocked { count: u64 },
     #[serde(rename = "newtab_nav")]
@@ -285,6 +321,7 @@ fn spawn_tab_webview(
         .with_devtools(true)
         .with_incognito(incognito)
         .with_background_color((6, 9, 17, 255))
+        .with_initialization_script(SHORTCUT_JS)
         .with_ipc_handler(move |req| {
             let _ = p_ipc.send_event(UserEvent::ContentIpc {
                 tab_id,
@@ -314,7 +351,18 @@ fn spawn_tab_webview(
                 .filter(|s| !s.is_empty())
                 .unwrap_or("indirilen_dosya")
                 .to_string();
-            let dest = storage::downloads_dir().join(&filename);
+            // Var olan dosyanın üzerine yazma: "ad (1).uzanti"
+            let dir = storage::downloads_dir();
+            let mut dest = dir.join(&filename);
+            let (stem, ext) = match filename.rsplit_once('.') {
+                Some((s, e)) => (s.to_string(), format!(".{e}")),
+                None => (filename.clone(), String::new()),
+            };
+            let mut n = 1;
+            while dest.exists() {
+                dest = dir.join(format!("{stem} ({n}){ext}"));
+                n += 1;
+            }
             let path_str = dest.to_string_lossy().to_string();
             *path = dest;
             let _ = p_dl_start.send_event(UserEvent::DownloadStarted {
@@ -379,6 +427,7 @@ fn push_state(
             muted: t.muted,
             incognito: t.incognito,
             zoom: t.zoom,
+            loading: t.loading,
             is_video_site: downloader::is_video_site(&t.url),
         })
         .collect();
@@ -387,6 +436,7 @@ fn push_state(
         "tabs": tab_dtos,
         "activeId": active_id,
         "version": updater::CURRENT_VERSION,
+        "account": accounts::current_name(),
         "settings": settings,
         "bookmarks": bookmarks,
         "history": history,
@@ -474,6 +524,7 @@ fn spawn_media_download(
 }
 
 fn main() {
+    accounts::apply_web_profile();
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
 
@@ -539,6 +590,7 @@ fn main() {
                 muted: false,
                 incognito: false,
                 zoom: 1.0,
+                loading: false,
                 webview: wv,
             });
             next_tab_id += 1;
@@ -569,6 +621,7 @@ fn main() {
                     muted: false,
                     incognito: false,
                     zoom: 1.0,
+                    loading: false,
                     webview: wv,
                 });
                 next_tab_id += 1;
@@ -643,6 +696,7 @@ fn main() {
                                     muted: false,
                                     incognito: false,
                                     zoom: 1.0,
+                                    loading: false,
                                     webview: wv,
                                 });
                                 active_id = next_tab_id;
@@ -672,6 +726,7 @@ fn main() {
                                     muted: false,
                                     incognito: true,
                                     zoom: 1.0,
+                                    loading: false,
                                     webview: wv,
                                 });
                                 active_id = next_tab_id;
@@ -703,6 +758,7 @@ fn main() {
                                         muted: false,
                                         incognito: false,
                                         zoom: 1.0,
+                                        loading: false,
                                         webview: wv,
                                     });
                                     active_id = next_tab_id;
@@ -967,6 +1023,53 @@ fn main() {
                                 let _ = t.webview.evaluate_script("history.forward();");
                             }
                         }
+                        ChromeMsg::Account { action, name, password } => {
+                            should_push = false;
+                            let result = accounts::run(&action, &name, &password).and_then(|_| {
+                                // Hesap verileri temiz yüklensin diye yeniden başlat.
+                                std::env::current_exe()
+                                    .and_then(|exe| std::process::Command::new(exe).spawn())
+                                    .map_err(|e| e.to_string())
+                            });
+                            match result {
+                                Ok(_) => std::process::exit(0),
+                                Err(e) => {
+                                    let _ = chrome.evaluate_script(&format!(
+                                        "window.accountMsg({});",
+                                        json!(e)
+                                    ));
+                                }
+                            }
+                        }
+                        ChromeMsg::ImportCsv { text } => {
+                            let msg = match importer::parse_password_csv(&text) {
+                                Ok(rows) => {
+                                    let (total, mut ok) = (rows.len(), 0);
+                                    for (origin, user, pass) in rows {
+                                        if vault::upsert_credential(&mut vault_entries, origin, user, pass, now_ts()).is_some() {
+                                            ok += 1;
+                                        }
+                                    }
+                                    format!("{ok} şifre içe aktarıldı, {} atlandı. Şimdi CSV dosyasını silin.", total - ok)
+                                }
+                                Err(e) => e,
+                            };
+                            let _ = chrome.evaluate_script(&format!("window.csvMsg({});", json!(msg)));
+                        }
+                        ChromeMsg::Stop => {
+                            if let Some(t) = tabs.iter_mut().find(|t| t.id == active_id) {
+                                let _ = t.webview.evaluate_script("window.stop();");
+                                t.loading = false;
+                            }
+                        }
+                        ChromeMsg::MoveTab { id, to_id } => {
+                            let from = tabs.iter().position(|t| t.id == id);
+                            let to = tabs.iter().position(|t| t.id == to_id);
+                            if let (Some(from), Some(to)) = (from, to) {
+                                let tab = tabs.remove(from);
+                                tabs.insert(to, tab);
+                            }
+                        }
                         ChromeMsg::Reload => {
                             should_push = false;
                             if let Some(t) = tabs.iter().find(|t| t.id == active_id) {
@@ -1089,10 +1192,26 @@ fn main() {
                                 }
                             }
                         }
-                        ChromeMsg::PanelToggle { open } => {
+                        ChromeMsg::PanelToggle { open, find } => {
                             should_push = false;
                             panel_open = open;
-                            let _ = chrome.set_bounds(chrome_rect(&window, &settings, panel_open));
+                            let mut bar = chrome_rect(&window, &settings, panel_open && !find);
+                            let mut page = content_rect(&window, &settings);
+                            if open && find {
+                                // Sayfada bul: sayfa görünür kalsın, çubuk için aşağı kaydır.
+                                let scale = window.scale_factor();
+                                let size = window.inner_size().to_logical::<f64>(scale);
+                                let top = chrome_height(&settings) + 60.0;
+                                bar.size = LogicalSize::new(size.width, top).into();
+                                page.position = LogicalPosition::new(0.0, top).into();
+                                page.size = LogicalSize::new(size.width, (size.height - top).max(100.0)).into();
+                            }
+                            let _ = chrome.set_bounds(bar);
+                            // Sayfa web görünümü arayüzün üstünde durduğu için panel açıkken gizlenir.
+                            if let Some(t) = tabs.iter().find(|t| t.id == active_id) {
+                                let _ = t.webview.set_bounds(page);
+                                let _ = t.webview.set_visible(!open || find);
+                            }
                         }
                         ChromeMsg::CheckUpdate => {
                             should_push = false;
@@ -1115,6 +1234,17 @@ fn main() {
                                 });
                             }
                         }
+                        ChromeMsg::ImportBrowser { source } => {
+                            should_push = false;
+                            let p_imp = proxy.clone();
+                            let _ = chrome.evaluate_script(
+                                "window.setImportStatus && window.setImportStatus('Veriler taranıyor ve aktarılıyor...');",
+                            );
+                            std::thread::spawn(move || {
+                                let bundle = importer::run_import(&source);
+                                let _ = p_imp.send_event(UserEvent::ImportDone(bundle));
+                            });
+                        }
                     }
                     if should_push {
                         push_state(
@@ -1135,6 +1265,18 @@ fn main() {
                         return;
                     };
                     match msg {
+                        ContentMsg::Shortcut { key, ctrl, shift } => {
+                            const KEYS: &[&str] = &["t", "n", "w", "l", "k", "f", "r", "d", "h", "j", "p", "b", "tab", "+", "=", "-", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "f11", "f12"];
+                            if tab_id == active_id && KEYS.contains(&key.to_lowercase().as_str()) {
+                                if matches!(key.to_lowercase().as_str(), "l" | "k" | "f" | "h" | "j") {
+                                    let _ = chrome.focus();
+                                }
+                                let ev = json!({ "key": key, "ctrlKey": ctrl, "shiftKey": shift });
+                                let _ = chrome.evaluate_script(&format!(
+                                    "document.dispatchEvent(new KeyboardEvent('keydown', {ev}));"
+                                ));
+                            }
+                        }
                         ContentMsg::AdBlocked { count } => {
                             if let Some(t) = tabs.iter_mut().find(|t| t.id == tab_id) {
                                 t.blocked = t.blocked.saturating_add(count);
@@ -1199,7 +1341,12 @@ fn main() {
                                 .find(|t| t.id == tab_id)
                                 .map(|t| t.incognito)
                                 .unwrap_or(false);
-                            if settings.auto_save_passwords && !is_incog {
+                            let same_origin = tabs
+                                .iter()
+                                .find(|t| t.id == tab_id)
+                                .and_then(|t| vault::extract_origin(&t.url))
+                                == vault::extract_origin(&origin);
+                            if settings.auto_save_passwords && !is_incog && same_origin {
                                 if let Some(true) = vault::upsert_credential(
                                     &mut vault_entries,
                                     origin,
@@ -1243,6 +1390,9 @@ fn main() {
                     );
                 }
                 UserEvent::UrlChanged { tab_id, url } => {
+                    if let Some(t) = tabs.iter_mut().find(|t| t.id == tab_id) {
+                        t.loading = url.starts_with("http");
+                    }
                     if url.starts_with("http://") || url.starts_with("https://") {
                         let mut title_copy = String::new();
                         let mut is_incog = false;
@@ -1276,6 +1426,10 @@ fn main() {
                     }
                 }
                 UserEvent::PageFinished { tab_id, url } => {
+                    if let Some(t) = tabs.iter_mut().find(|t| t.id == tab_id) {
+                        t.loading = false;
+                    }
+                    push_state(&chrome, &tabs, active_id, &settings, &bookmarks, &history, &vault_entries, &downloads, &available_update);
                     if let Some(t) = tabs.iter().find(|t| t.id == tab_id) {
                         if t.muted {
                             let _ = t.webview.evaluate_script(
@@ -1328,6 +1482,7 @@ fn main() {
                             muted: false,
                             incognito: incog,
                             zoom: 1.0,
+                            loading: false,
                             webview: wv,
                         });
                         active_id = next_tab_id;
@@ -1487,6 +1642,78 @@ fn main() {
                         send_toast(&chrome, &format!("Güncelleme hatası: {e}"));
                     }
                 },
+                UserEvent::ImportDone(bundle) => {
+                    let mut bm_added = 0usize;
+                    for bm in bundle.bookmarks {
+                        if !bookmarks.iter().any(|existing| existing.url == bm.url) {
+                            bookmarks.push(bm);
+                            bm_added += 1;
+                        }
+                    }
+                    if bm_added > 0 {
+                        storage::save_bookmarks(&bookmarks);
+                    }
+
+                    let mut hist_added = 0usize;
+                    for h in bundle.history {
+                        if !history.iter().any(|existing| existing.url == h.url) {
+                            history.push(h);
+                            hist_added += 1;
+                        }
+                    }
+                    if hist_added > 0 {
+                        storage::save_history(&history);
+                    }
+
+                    let mut pass_added = 0usize;
+                    for cred in bundle.credentials {
+                        if let Some(true) = vault::upsert_credential(
+                            &mut vault_entries,
+                            cred.origin,
+                            cred.username,
+                            cred.password,
+                            cred.updated_at,
+                        ) {
+                            pass_added += 1;
+                        }
+                    }
+
+                    let email_count = bundle.autofill_emails.len();
+                    let msg = if bundle.found_browsers.is_empty() {
+                        format!("{}: profil bulunamadı.", bundle.source_label)
+                    } else {
+                        let mut s = format!(
+                            "{} aktarıldı ({}): {} şifre/giriş, {} yer imi, {} geçmiş, {} e-posta",
+                            bundle.source_label,
+                            bundle.found_browsers.join(", "),
+                            pass_added,
+                            bm_added,
+                            hist_added,
+                            email_count
+                        );
+                        if bundle.skipped_v20 > 0 {
+                            s.push_str(&format!(" ({} v20 şifre atlandı)", bundle.skipped_v20));
+                        }
+                        s
+                    };
+                    send_toast(&chrome, &msg);
+                    if let Ok(j) = serde_json::to_string(&msg) {
+                        let _ = chrome.evaluate_script(&format!(
+                            "window.setImportStatus && window.setImportStatus({j});"
+                        ));
+                    }
+                    push_state(
+                        &chrome,
+                        &tabs,
+                        active_id,
+                        &settings,
+                        &bookmarks,
+                        &history,
+                        &vault_entries,
+                        &downloads,
+                        &available_update,
+                    );
+                }
             },
             _ => {}
         }

@@ -186,7 +186,7 @@ pub fn save_webpage(url: &str, title: &str) -> Result<(String, PathBuf), String>
 }
 
 fn tools_dir() -> PathBuf {
-    let dir = storage::data_dir().join("tools");
+    let dir = crate::accounts::base().join("tools");
     let _ = fs::create_dir_all(&dir);
     dir
 }
@@ -249,6 +249,41 @@ fn ensure_ytdlp(on_status: impl Fn(&str)) -> Result<PathBuf, String> {
     }
 }
 
+/// ffmpeg (yüksek kalite birleştirme) ve deno (YouTube için) eksikse bir kez indirir.
+#[cfg(target_os = "windows")]
+fn ensure_zip_tool(exe: &str, url: &str, on_status: &impl Fn(&str)) -> Result<(), String> {
+    let dir = tools_dir();
+    if dir.join(exe).exists() {
+        return Ok(());
+    }
+    on_status(&format!("{exe} ilk kez indiriliyor, biraz sürebilir..."));
+    let zip = dir.join(format!("{exe}.zip"));
+    let client = reqwest::blocking::Client::builder()
+        .timeout(Duration::from_secs(900))
+        .user_agent(BROWSER_UA)
+        .build()
+        .map_err(|e| e.to_string())?;
+    let bytes = client
+        .get(url)
+        .send()
+        .and_then(|r| r.error_for_status())
+        .and_then(|r| r.bytes())
+        .map_err(|e| format!("{exe} indirilemedi: {e}"))?;
+    fs::write(&zip, &bytes).map_err(|e| e.to_string())?;
+    // Windows 10+ ile gelen tar zip açabilir. ffmpeg arşivinde dosya bin/ altındadır.
+    let strip = if exe == "ffmpeg.exe" { "2" } else { "0" };
+    let mut tar = Command::new("tar");
+    tar.creation_flags(CREATE_NO_WINDOW);
+    tar.arg("-xf").arg(&zip).arg("-C").arg(&dir).args(["--strip-components", strip]);
+    let ok = tar.status().map(|s| s.success()).unwrap_or(false);
+    let _ = fs::remove_file(&zip);
+    if ok && dir.join(exe).exists() {
+        Ok(())
+    } else {
+        Err(format!("{exe} arşivden çıkarılamadı."))
+    }
+}
+
 pub fn download_media(
     url: &str,
     audio_only: bool,
@@ -260,7 +295,16 @@ pub fn download_media(
     }
 
     let ytdlp = ensure_ytdlp(&on_status)?;
-    let has_ffmpeg = command_works("ffmpeg", "-version");
+    #[cfg(target_os = "windows")]
+    {
+        ensure_zip_tool("ffmpeg.exe", "https://github.com/yt-dlp/FFmpeg-Builds/releases/latest/download/ffmpeg-master-latest-win64-gpl.zip", &on_status)?;
+        ensure_zip_tool("deno.exe", "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip", &on_status)?;
+        // Site değişikliklerine karşı yt-dlp'yi güncel tut (hata olursa yoksay).
+        let mut up = Command::new(&ytdlp);
+        up.creation_flags(CREATE_NO_WINDOW);
+        let _ = up.arg("-U").output();
+    }
+    let has_ffmpeg = cfg!(target_os = "windows") || command_works("ffmpeg", "-version");
     let dir = storage::downloads_dir();
     let _ = fs::create_dir_all(&dir);
 
@@ -273,7 +317,14 @@ pub fn download_media(
     #[cfg(target_os = "windows")]
     cmd.creation_flags(CREATE_NO_WINDOW);
 
-    cmd.arg("--no-playlist")
+    #[cfg(target_os = "windows")]
+    cmd.arg("--ffmpeg-location")
+        .arg(tools_dir())
+        .arg("--js-runtimes")
+        .arg(format!("deno:{}", tools_dir().join("deno.exe").display()));
+
+    cmd.args(["--encoding", "utf-8"])
+        .arg("--no-playlist")
         .arg("--no-mtime")
         .arg("--print")
         .arg("after_move:filepath")
@@ -290,7 +341,7 @@ pub fn download_media(
     } else {
         on_status("Video indiriliyor...");
         if has_ffmpeg {
-            cmd.args(["-f", "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/b"]);
+            cmd.args(["-f", "bv*+ba/b", "-S", "res,vcodec:h264,acodec:m4a", "--merge-output-format", "mp4", "--remux-video", "mp4"]);
         } else {
             cmd.args(["-f", "b[ext=mp4]/b"]);
         }

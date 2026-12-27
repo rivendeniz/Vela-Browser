@@ -128,12 +128,7 @@ fn encode_query(s: &str) -> String {
 }
 
 pub fn data_dir() -> PathBuf {
-    let base = dirs::data_dir()
-        .or_else(dirs::home_dir)
-        .unwrap_or_else(|| PathBuf::from("."));
-    let dir = base.join("VELA");
-    let _ = fs::create_dir_all(&dir);
-    dir
+    crate::accounts::active_dir()
 }
 
 pub fn downloads_dir() -> PathBuf {

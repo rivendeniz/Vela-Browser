@@ -66,7 +66,7 @@ pub fn check_for_updates(repo: &str) -> Result<Option<UpdateInfo>, String> {
     let exe_asset = release
         .assets
         .iter()
-        .find(|a| a.name.to_ascii_lowercase().ends_with(".exe"));
+        .find(|a| a.name.to_ascii_lowercase()== "vela.exe");
 
     let download_url = match exe_asset {
         Some(a) => a.browser_download_url.clone(),
