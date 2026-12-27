@@ -1,1 +1,1278 @@
 
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VELA Browser — Hızlı, Reklamsız Türkçe Masaüstü Tarayıcı</title>
+<style>
+  /* Gece (Midnight) — src/ui_chrome.rs & src/ui_newtab.rs ile birebir aynı palet */
+  :root {
+    --bg: #0A0D14;
+    --bg-bar: #111622;
+    --bg-panel: rgba(16, 22, 34, 0.88);
+    --bg-solid: #101622;
+    --bg-recess: rgba(255, 255, 255, 0.045);
+    --surface: rgba(255, 255, 255, 0.055);
+    --surface-hover: rgba(255, 255, 255, 0.10);
+    --border: rgba(255, 255, 255, 0.085);
+    --border-strong: rgba(255, 255, 255, 0.15);
+    --text: #F4F6FA;
+    --text-2: #B8C2D4;
+    --muted: #7C889E;
+    --accent: #3B82F6;
+    --accent-2: #38BDF8;
+    --accent-ring: rgba(59, 130, 246, 0.25);
+    --glow: rgba(59, 130, 246, 0.16);
+    --glow-2: rgba(56, 189, 248, 0.09);
+    --ok: #34D399;
+    --ok-bg: rgba(52, 211, 153, 0.12);
+    --ok-bd: rgba(52, 211, 153, 0.28);
+    --warn: #FBBF24;
+    --warn-bg: rgba(251, 191, 36, 0.12);
+    --warn-bd: rgba(251, 191, 36, 0.28);
+    --danger: #FB7185;
+    --danger-bg: rgba(251, 113, 133, 0.14);
+    --incog: #C084FC;
+    --shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Buz (Light) */
+  [data-theme="light"] {
+    --bg: #EEF1F6;
+    --bg-bar: #F8FAFC;
+    --bg-panel: rgba(255, 255, 255, 0.90);
+    --bg-solid: #FFFFFF;
+    --bg-recess: rgba(15, 23, 42, 0.045);
+    --surface: rgba(255, 255, 255, 0.80);
+    --surface-hover: #FFFFFF;
+    --border: rgba(15, 23, 42, 0.085);
+    --border-strong: rgba(15, 23, 42, 0.16);
+    --text: #0F172A;
+    --text-2: #334155;
+    --muted: #64748B;
+    --accent: #2563EB;
+    --accent-2: #0284C7;
+    --accent-ring: rgba(37, 99, 235, 0.18);
+    --glow: rgba(37, 99, 235, 0.09);
+    --glow-2: rgba(2, 132, 199, 0.06);
+    --ok: #059669;
+    --ok-bg: rgba(5, 150, 105, 0.10);
+    --ok-bd: rgba(5, 150, 105, 0.25);
+    --warn: #D97706;
+    --warn-bg: rgba(217, 119, 6, 0.10);
+    --warn-bd: rgba(217, 119, 6, 0.25);
+    --danger: #E11D48;
+    --danger-bg: rgba(225, 29, 72, 0.10);
+    --incog: #7C3AED;
+    --shadow: 0 22px 52px rgba(15, 23, 42, 0.14);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    background-image:
+      radial-gradient(900px circle at 50% -60px, var(--glow), transparent 65%),
+      radial-gradient(640px circle at 82% 18%, var(--glow-2), transparent 60%);
+    background-repeat: no-repeat;
+    color: var(--text);
+    font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 200ms var(--ease), color 200ms var(--ease);
+  }
+
+  .mono {
+    font-family: 'Cascadia Code', 'JetBrains Mono', ui-monospace, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wrap {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 0 22px;
+  }
+
+  /* Sticky Frosted Header */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+  .header-in {
+    height: 62px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--text);
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.08em;
+  }
+  .ver-pill {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--accent-2);
+    background: var(--bg-recess);
+    border: 1px solid var(--border-strong);
+    padding: 2px 8px;
+    border-radius: 99px;
+  }
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav a {
+    text-decoration: none;
+    color: var(--text-2);
+    font-size: 13.5px;
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: 8px;
+    transition: background-color 140ms var(--ease), color 140ms var(--ease);
+  }
+  .nav a:hover { background: var(--surface-hover); color: var(--text); }
+  .header-actions { display: flex; align-items: center; gap: 8px; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 9px 18px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 110ms var(--ease), filter 140ms var(--ease);
+  }
+  .btn:hover { background: var(--surface-hover); }
+  .btn:active { transform: scale(0.97); }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn-primary {
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #FFFFFF;
+  }
+  .btn-primary:hover { filter: brightness(1.09); background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+  .btn-sm { padding: 7px 13px; font-size: 12.5px; border-radius: 9px; }
+
+  /* Hero */
+  .hero {
+    padding: 68px 0 56px;
+    text-align: center;
+  }
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 13px;
+    border-radius: 99px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-2);
+    margin-bottom: 22px;
+  }
+  .hero-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--ok);
+  }
+  h1 {
+    font-size: clamp(38px, 5.8vw, 64px);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+    max-width: 16ch;
+    margin: 0 auto 18px;
+  }
+  .grad-text {
+    background: linear-gradient(135deg, var(--accent-2), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero-sub {
+    color: var(--text-2);
+    font-size: 16.5px;
+    line-height: 1.6;
+    max-width: 56ch;
+    margin: 0 auto 28px;
+  }
+  .hero-cta {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 44px;
+  }
+
+  /* Interactive Browser Window (mirrors redesigned src/ui_chrome.rs) */
+  .browser-win {
+    text-align: left;
+    background: var(--bg-solid);
+    border: 1px solid var(--border-strong);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .bw-tabs {
+    height: 42px;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .bw-tabs::-webkit-scrollbar { display: none; }
+  .bw-brand {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 10px 0 2px;
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: var(--text);
+    flex-shrink: 0;
+  }
+  .bw-tab {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+  }
+  .bw-tab:hover { background: var(--surface); color: var(--text-2); }
+  .bw-tab.active {
+    background: var(--bg-bar);
+    color: var(--text);
+    font-weight: 600;
+    border-color: var(--border-strong);
+  }
+  .bw-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.45;
+  }
+  .bw-tab.active .bw-dot { background: var(--accent-2); opacity: 1; }
+  .bw-tab.incog.active .bw-dot { background: var(--incog); opacity: 1; }
+
+  .bw-nav {
+    height: 46px;
+    background: var(--bg-bar);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 7px;
+  }
+  .bw-icon {
+    width: 28px; height: 28px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--text-2); border-radius: 8px; font-size: 13px; flex-shrink: 0;
+  }
+  .bw-omni {
+    flex: 1;
+    height: 31px;
+    background: var(--bg-recess);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--text-2);
+    min-width: 0;
+    overflow: hidden;
+  }
+  .bw-url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bw-shield {
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 99px;
+    border: 1px solid var(--ok-bd);
+    background: var(--ok-bg);
+    color: var(--ok);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .bw-shield.off {
+    border-color: var(--border-strong);
+    background: var(--surface);
+    color: var(--muted);
+  }
+
+  .bw-body {
+    padding: 34px 32px;
+    display: grid;
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 32px;
+    align-items: center;
+    min-height: 230px;
+    background-image: radial-gradient(520px circle at 25% 10%, var(--glow), transparent 70%);
+  }
+  .bw-body h3 {
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+  }
+  .bw-body p {
+    color: var(--text-2);
+    font-size: 14px;
+    max-width: 50ch;
+    margin-bottom: 18px;
+  }
+  .bw-stats {
+    background: var(--bg-recess);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    display: grid;
+    gap: 11px;
+  }
+  .bw-stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+    gap: 12px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid var(--border);
+  }
+  .bw-stat-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .bw-stat-row span { color: var(--muted); }
+  .bw-stat-row strong { color: var(--text); font-weight: 600; }
+
+  /* Sections */
+  .section {
+    padding: 64px 0;
+  }
+  .sec-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+  }
+  .sec-title {
+    font-size: clamp(26px, 3.2vw, 34px);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+  }
+  .sec-sub {
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+
+  /* Feature Cards */
+  .feat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  .card {
+    background: var(--bg-panel);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    transition: border-color 160ms var(--ease), transform 160ms var(--ease);
+  }
+  .card:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+  }
+  .card-icon {
+    width: 38px; height: 38px;
+    border-radius: 11px;
+    background: var(--bg-recess);
+    border: 1px solid var(--border-strong);
+    color: var(--accent-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+  }
+  .card h3 {
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    letter-spacing: -0.015em;
+  }
+  .card p {
+    font-size: 13.5px;
+    color: var(--text-2);
+    line-height: 1.6;
+  }
+  .card-meta {
+    margin-top: 14px;
+    font-size: 12px;
+    color: var(--accent-2);
+  }
+
+  /* Interactive Console */
+  .console {
+    background: var(--bg-panel);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border-strong);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .c-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 10px 12px;
+    background: var(--bg-recess);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .c-tabs::-webkit-scrollbar { display: none; }
+  .c-tab {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    padding: 7px 14px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 140ms var(--ease), color 140ms var(--ease);
+  }
+  .c-tab:hover { color: var(--text); background: var(--surface); }
+  .c-tab.active {
+    color: var(--text);
+    background: var(--bg-bar);
+    border-color: var(--border-strong);
+    font-weight: 600;
+  }
+  .c-body { padding: 24px; }
+  .split-2 {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 24px;
+    align-items: start;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .row:last-child { border-bottom: none; }
+  .row-title { font-size: 13.5px; font-weight: 600; }
+  .row-sub { font-size: 12px; color: var(--muted); }
+
+  .sw {
+    width: 40px; height: 22px;
+    border-radius: 99px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-hover);
+    position: relative;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 150ms var(--ease), border-color 150ms var(--ease);
+  }
+  .sw::after {
+    content: '';
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    transition: transform 150ms var(--ease);
+  }
+  .sw.on { background: var(--ok); border-color: var(--ok); }
+  .sw.on::after { transform: translateX(18px); }
+  .sw:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .meter-box {
+    background: var(--bg-recess);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+  }
+  .meter-big {
+    font-size: 48px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    margin: 6px 0;
+  }
+  .meter-track {
+    height: 8px;
+    background: var(--surface-hover);
+    border-radius: 99px;
+    overflow: hidden;
+    margin: 14px 0 16px;
+  }
+  .meter-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent), var(--ok));
+    transition: width 220ms var(--ease);
+  }
+
+  .inp {
+    width: 100%;
+    background: var(--bg-recess);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    color: var(--text);
+    padding: 10px 13px;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
+  }
+  .inp:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 99px;
+    border: 1px solid transparent;
+  }
+  .pill-ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-bd); }
+  .pill-warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-bd); }
+  .pill-off { background: var(--surface); color: var(--muted); border-color: var(--border); }
+
+  /* Tables */
+  .table-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .table-head {
+    padding: 12px 16px;
+    background: var(--bg-recess);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  td { color: var(--text-2); }
+  td.mono { color: var(--text); }
+  tr:last-child td { border-bottom: none; }
+
+  .code-well {
+    background: #0B101A;
+    color: #E2E8F0;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 16px 18px;
+    font-size: 12.5px;
+    line-height: 1.75;
+    overflow-x: auto;
+  }
+
+  .footer {
+    border-top: 1px solid var(--border);
+    padding: 28px 0 40px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .footer-in {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .footer-links { display: flex; gap: 18px; flex-wrap: wrap; }
+  .footer-links a { color: var(--text-2); text-decoration: none; }
+  .footer-links a:hover { color: var(--accent-2); }
+
+  .toast {
+    position: fixed;
+    bottom: 22px; right: 22px;
+    background: var(--bg-solid);
+    border: 1px solid var(--accent);
+    color: var(--text);
+    padding: 9px 16px;
+    border-radius: 99px;
+    font-size: 12.5px;
+    font-weight: 500;
+    box-shadow: var(--shadow);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(8px);
+    transition: opacity 150ms var(--ease), transform 150ms var(--ease);
+    z-index: 99;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 920px) {
+    .feat-grid, .bw-body, .split-2 { grid-template-columns: 1fr; }
+    .nav { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+  <header class="header">
+    <div class="wrap header-in">
+      <a href="#ust" class="brand">
+        <svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true">
+          <rect x="2" y="2" width="60" height="60" rx="16" fill="#0F172A" stroke="url(#h-ring)" stroke-width="2.5"/>
+          <path d="M15 17 L25 17 L33.5 45 L28 49 Z" fill="url(#h-l)"/>
+          <path d="M49 17 L39 17 L30.5 45 L36 49 Z" fill="url(#h-r)"/>
+          <defs>
+            <linearGradient id="h-l" x1="15" y1="17" x2="34" y2="49"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#93C5FD"/></linearGradient>
+            <linearGradient id="h-r" x1="49" y1="17" x2="30" y2="49"><stop stop-color="#38BDF8"/><stop offset="1" stop-color="#3B82F6"/></linearGradient>
+            <linearGradient id="h-ring" x1="0" y1="0" x2="64" y2="64"><stop stop-color="#38BDF8" stop-opacity="0.75"/><stop offset="1" stop-color="#3B82F6" stop-opacity="0.4"/></linearGradient>
+          </defs>
+        </svg>
+        <span>VELA</span>
+        <span class="ver-pill mono">v2.0.0</span>
+      </a>
+
+      <nav class="nav" aria-label="Menü">
+        <a href="#ozellikler">Özellikler</a>
+        <a href="#konsol">Canlı Konsol</a>
+        <a href="#mimari">Mimari</a>
+        <a href="#derleme">Derleme</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-sm" id="themeBtn">Buz tema</button>
+        <a class="btn btn-primary btn-sm" href="https://github.com/rivendeniz/Vela-Browser/releases" target="_blank" rel="noopener noreferrer">İndir</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="ust">
+    <section class="hero">
+      <div class="wrap">
+        <div class="hero-badge"><span class="hero-dot"></span>Rust · WebView2 · Windows x64 · %100 Türkçe</div>
+        <h1>Hızlı, reklamsız ve <span class="grad-text">gerçekten senin</span> tarayıcın.</h1>
+        <p class="hero-sub">
+          YouTube, Twitch ve Kick reklamlarını eklentisiz engeller. Her sekmeden çevrimdışı HTML veya video/ses indirir, şifrelerini yerelde saklar ve GitHub üzerinden tek tıkla güncellenir.
+        </p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="https://github.com/rivendeniz/Vela-Browser/releases" target="_blank" rel="noopener noreferrer">Windows için indir (v2.0.0)</a>
+          <a class="btn" href="https://github.com/rivendeniz/Vela-Browser" target="_blank" rel="noopener noreferrer">GitHub deposu</a>
+        </div>
+
+        <!-- Etkileşimli VELA Tarayıcı Önizlemesi -->
+        <div class="browser-win" aria-label="VELA tarayıcı önizlemesi">
+          <div class="bw-tabs" role="tablist">
+            <div class="bw-brand">
+              <svg viewBox="0 0 64 64" width="17" height="17" aria-hidden="true">
+                <rect x="2" y="2" width="60" height="60" rx="16" fill="#0F172A" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="2.5"/>
+                <path d="M15 17 L25 17 L33.5 45 L28 49 Z" fill="#E2E8F0"/>
+                <path d="M49 17 L39 17 L30.5 45 L36 49 Z" fill="#38BDF8"/>
+              </svg>
+              VELA
+            </div>
+            <button type="button" class="bw-tab active" data-ptab="yt">
+              <span class="bw-dot"></span>
+              <span>youtube.com — Rust Eğitim</span>
+              <span style="opacity:0.7;">↓</span>
+            </button>
+            <button type="button" class="bw-tab" data-ptab="gh">
+              <span class="bw-dot"></span>
+              <span>github.com/rivendeniz/Vela-Browser</span>
+            </button>
+            <button type="button" class="bw-tab incog" data-ptab="incog">
+              <span class="bw-dot"></span>
+              <span>◐ Gizli Sekme</span>
+            </button>
+          </div>
+          <div class="bw-nav">
+            <span class="bw-icon">‹</span>
+            <span class="bw-icon">›</span>
+            <span class="bw-icon">↻</span>
+            <div class="bw-omni mono">
+              <span class="bw-url" id="bwUrl">https://www.youtube.com/watch?v=vela-rust-demo</span>
+              <span style="color:var(--ok);font-size:11px;white-space:nowrap;">HTTPS</span>
+            </div>
+            <button type="button" class="bw-shield mono" id="bwShield">14</button>
+            <span class="bw-icon" title="İndirmeler">↓</span>
+            <span class="bw-icon" title="Şifre kasası">⚿</span>
+          </div>
+          <div class="bw-body" id="bwBody"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="ozellikler" class="section">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2 class="sec-title">Eklenti kurmadan her şey hazır.</h2>
+          <span class="sec-sub">Hafif Rust kabuğu + yerleşik özellikler</span>
+        </div>
+
+        <div class="feat-grid">
+          <div class="card">
+            <div class="card-icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 3.5v6c0 5-3.4 9.5-8 10.8C7.4 21 4 16.5 4 11.5v-6L12 2z"/></svg>
+            </div>
+            <h3>Reklamsız video &amp; yayın</h3>
+            <p>YouTube video öncesi ve orta reklamlarını, Twitch ve Kick reklam öğelerini, çerez kutularını ve izleyici isteklerini sessizce engeller.</p>
+            <div class="card-meta mono">adblock.rs · site bazlı duraklatma</div>
+          </div>
+
+          <div class="card">
+            <div class="card-icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>
+            </div>
+            <h3>Sekmeden sayfa &amp; video indir</h3>
+            <p>Her sekmedeki ↓ düğmesiyle açık sayfayı çevrimdışı HTML olarak kaydet; YouTube, Twitch ve Kick bağlantılarından konsolsuz MP4/MP3 indir.</p>
+            <div class="card-meta mono">downloader.rs · otomatik yt-dlp</div>
+          </div>
+
+          <div class="card">
+            <div class="card-icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            </div>
+            <h3>Şifre kasası &amp; gizli sekme</h3>
+            <p>Şifrelerin buluta gitmeden yalnızca exact-origin eşleşmesiyle cihazında durur. Gizli sekmeler geçmiş, kasa ve oturumdan tamamen izole açılır.</p>
+            <div class="card-meta mono">vault.rs · 20 krk kriptografik üretici</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="konsol" class="section">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2 class="sec-title">Modülleri canlı dene.</h2>
+          <span class="sec-sub">Tarayıcı içi simülasyon — sunucu bağlantısı gerekmez</span>
+        </div>
+
+        <div class="console">
+          <div class="c-tabs" role="tablist">
+            <button type="button" class="c-tab active" data-ctab="shield">Reklam Kalkanı</button>
+            <button type="button" class="c-tab" data-ctab="dl">Sekmeden İndirici</button>
+            <button type="button" class="c-tab" data-ctab="vault">Şifre Üretici</button>
+            <button type="button" class="c-tab" data-ctab="session">Gizli Sekme İzolasyonu</button>
+          </div>
+          <div class="c-body" id="cBody"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="mimari" class="section">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2 class="sec-title">Mimari ve kısayollar.</h2>
+          <span class="sec-sub mono">src/*.rs · Cargo.toml v2.0.0</span>
+        </div>
+
+        <div class="split-2">
+          <div class="table-card">
+            <div class="table-head">
+              <span>Rust Kaynak Modülleri</span>
+              <span class="mono" style="font-size:12px;color:var(--muted);font-weight:400;">7 dosya</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Modül</th><th>Görev</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">main.rs</td><td>Pencere, sekme yaşam döngüsü, IPC ve oturum</td></tr>
+                  <tr><td class="mono">adblock.rs</td><td>YouTube, Twitch, Kick, çerez ve DNT kuralları</td></tr>
+                  <tr><td class="mono">downloader.rs</td><td>reqwest HTML kaydı ve yt-dlp video/ses motoru</td></tr>
+                  <tr><td class="mono">vault.rs</td><td>Yerel vault.json ve otomatik doldurma</td></tr>
+                  <tr><td class="mono">updater.rs</td><td>GitHub Releases API + semver güncelleme</td></tr>
+                  <tr><td class="mono">storage.rs</td><td>Ayarlar, yer imleri, geçmiş ve indirmeler</td></tr>
+                  <tr><td class="mono">ui_chrome.rs</td><td>Üst arayüz, komut paleti ve açılır paneller</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <div class="table-head">
+              <span>Klavye Kısayolları</span>
+              <input id="kbSearch" class="inp" type="text" placeholder="Ara (ör. indir)" style="width:155px;padding:4px 9px;font-size:12px;font-weight:400;">
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Kısayol</th><th>İşlev</th></tr></thead>
+                <tbody id="kbRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="derleme" class="section" style="padding-top:20px;">
+      <div class="wrap">
+        <div class="split-2">
+          <div class="table-card">
+            <div class="table-head"><span>GitHub Actions İş Akışları</span><span class="pill pill-ok">Otomatik</span></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Dosya</th><th>Tetikleyici</th><th>Çıktı</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">build.yml</td><td>main push</td><td class="mono">VELA-Windows-x64.zip</td></tr>
+                  <tr><td class="mono">release.yml</td><td class="mono">v* etiketi</td><td>GitHub Release</td></tr>
+                  <tr><td class="mono">pages.yml</td><td class="mono">docs/**</td><td class="mono">gh-pages</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+              <span style="font-size:13px;font-weight:600;">Kaynaktan derlemek istersen</span>
+              <button type="button" class="btn btn-sm" id="copyBtn">Kopyala</button>
+            </div>
+            <pre class="code-well mono" id="buildCode">git clone https://github.com/rivendeniz/Vela-Browser.git
+cd Vela-Browser
+python assets/gen_icon.py
+cargo build --release</pre>
+            <p style="margin-top:10px;font-size:12.5px;color:var(--muted);">
+              Canlı site adresi (Pages aktifken):
+              <a href="https://rivendeniz.github.io/Vela-Browser/" target="_blank" rel="noopener noreferrer" class="mono" style="color:var(--accent-2);text-decoration:none;">rivendeniz.github.io/Vela-Browser</a>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-in">
+      <div><strong>VELA Browser</strong> · Rust (<span class="mono">tao</span> + <span class="mono">wry</span>) · Açık kaynak Türkçe masaüstü tarayıcı</div>
+      <div class="footer-links">
+        <a href="https://github.com/rivendeniz/Vela-Browser" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/rivendeniz/Vela-Browser/releases" target="_blank" rel="noopener noreferrer">Sürümler</a>
+        <a href="https://github.com/rivendeniz/Vela-Browser/issues" target="_blank" rel="noopener noreferrer">Sorun bildir</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  const toastEl = document.getElementById('toast');
+  let toastTimer = null;
+  function notify(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2500);
+  }
+
+  // Theme switch (Gece / Buz)
+  const themeBtn = document.getElementById('themeBtn');
+  function applyMode(light) {
+    if (light) {
+      document.documentElement.setAttribute('data-theme', 'light');
+      themeBtn.textContent = 'Gece tema';
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+      themeBtn.textContent = 'Buz tema';
+    }
+    try { localStorage.setItem('vela_night_theme', light ? 'light' : 'dark'); } catch (_) {}
+  }
+  try {
+    if (localStorage.getItem('vela_night_theme') === 'light') applyMode(true);
+  } catch (_) {}
+  themeBtn.addEventListener('click', () => {
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    applyMode(!isLight);
+  });
+
+  // Hero Interactive Browser Preview
+  const pData = {
+    yt: {
+      url: 'https://www.youtube.com/watch?v=vela-rust-demo',
+      title: 'Kesintisiz video izleme ve tek tıkla indirme.',
+      desc: 'YouTube algılandığında sekmedeki ↓ düğmesi MP4 video veya MP3/M4A ses indirme seçeneklerini doğrudan açar; kalkan reklamları sessizce temizler.',
+      rows: [
+        ['Engellenen reklam', '14 istek'],
+        ['İndirme motoru', 'yt-dlp (otomatik)'],
+        ['Biçimler', 'MP4 · M4A · HTML'],
+        ['Çekirdek', 'Rust + WebView2']
+      ]
+    },
+    gh: {
+      url: 'https://github.com/rivendeniz/Vela-Browser',
+      title: 'Açık kaynak, her gönderimde güncel.',
+      desc: 'Standart web sayfalarını <base href> enjeksiyonuyla çevrimdışı HTML olarak sakla. GitHub Releases üzerinden yeni sürümleri tek tıkla kur.',
+      rows: [
+        ['Sürüm', 'v2.0.0'],
+        ['Depo', 'rivendeniz/Vela-Browser'],
+        ['Derleme', 'GitHub Actions'],
+        ['Güncelleme', 'semver aktif']
+      ]
+    },
+    incog: {
+      url: 'vela://yeni (izole gizli oturum)',
+      title: 'Gerçek gizli sekme izolasyonu.',
+      desc: 'Gizli sekmeler geçmişe, şifre kasasına ve oturum dosyasına hiçbir iz bırakmadan ayrı ortamla açılır; reklam kalkanı etkin kalır.',
+      rows: [
+        ['history.json', 'Kaydedilmez'],
+        ['vault.json', 'Devre dışı'],
+        ['session.json', 'Hariç'],
+        ['Kalkan', 'Aktif']
+      ]
+    }
+  };
+  let pTab = 'yt';
+  let pShield = true;
+  function renderPreview() {
+    const d = pData[pTab];
+    document.getElementById('bwUrl').textContent = d.url;
+    const sh = document.getElementById('bwShield');
+    sh.classList.toggle('off', !pShield);
+    sh.textContent = pShield ? '🛡 14' : '🛡 Kapalı';
+    document.getElementById('bwBody').innerHTML = `
+      <div>
+        <h3>${d.title}</h3>
+        <p>${d.desc}</p>
+        <a href="#konsol" class="btn btn-primary btn-sm">Canlı konsolda dene</a>
+      </div>
+      <div class="bw-stats">
+        ${d.rows.map(([k, v]) => `
+          <div class="bw-stat-row">
+            <span>${k}</span>
+            <strong class="mono">${v}</strong>
+          </div>
+        `).join('')}
+      </div>`;
+  }
+  document.querySelectorAll('[data-ptab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      pTab = btn.getAttribute('data-ptab');
+      document.querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('active', b === btn));
+      renderPreview();
+    });
+  });
+  document.getElementById('bwShield').addEventListener('click', () => {
+    pShield = !pShield;
+    renderPreview();
+  });
+  renderPreview();
+
+  // Interactive Console
+  const state = {
+    tab: 'shield',
+    shield: { master: true, youtube: true, twitch: true, kick: true, cookie: true, dnt: true },
+    dlUrl: 'https://www.youtube.com/watch?v=ornek-video',
+    downloads: [
+      { id: 1, file: 'Rust_Egitim_Bolum1.mp4', mode: 'Video (MP4)' },
+      { id: 2, file: 'VELA_Dokuman.html', mode: 'HTML' }
+    ],
+    nextId: 3,
+    pwdLen: 20,
+    pwd: '',
+    incog: false
+  };
+  function isVideoUrl(u) {
+    try {
+      const h = new URL(u).hostname.toLowerCase();
+      return ['youtube.com', 'youtu.be', 'twitch.tv', 'kick.com', 'vimeo.com', 'tiktok.com', 'x.com', 'instagram.com']
+        .some(d => h === d || h.endsWith('.' + d));
+    } catch (_) { return false; }
+  }
+  function makePwd(len) {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%&*_-+=';
+    const arr = new Uint32Array(len);
+    crypto.getRandomValues(arr);
+    let out = '';
+    for (let i = 0; i < arr.length; i++) out += chars[arr[i] % chars.length];
+    return out;
+  }
+  state.pwd = makePwd(state.pwdLen);
+
+  function renderConsole() {
+    const el = document.getElementById('cBody');
+    if (state.tab === 'shield') {
+      const s = state.shield;
+      const rules = [
+        ['youtube', 'YouTube reklamları', 'Video öncesi, orta reklam ve katman temizliği'],
+        ['twitch', 'Twitch reklamları', 'Yayın ve VOD reklam isteklerini engelleme'],
+        ['kick', 'Kick reklamları', 'Yayın arayüzü reklam öğelerini kaldırma'],
+        ['cookie', 'Çerez bildirimleri', 'Ortak çerez onay pencerelerini gizleme'],
+        ['dnt', 'İzleyici / DNT koruması', 'Do Not Track ve globalPrivacyControl başlığı']
+      ];
+      const active = s.master ? rules.filter(([k]) => s[k]).length : 0;
+      const pct = Math.round((active / 5) * 100);
+      el.innerHTML = `
+        <div class="split-2">
+          <div>
+            <div class="row">
+              <div><div class="row-title">Ana VELA kalkanı</div><div class="row-sub">Tüm kuralları tek seferde yönetir</div></div>
+              <button type="button" class="sw ${s.master ? 'on' : ''}" id="swMaster" aria-label="Ana kalkan"></button>
+            </div>
+            ${rules.map(([k, t, d]) => `
+              <div class="row">
+                <div><div class="row-title">${t}</div><div class="row-sub">${d}</div></div>
+                <button type="button" class="sw ${s.master && s[k] ? 'on' : ''}" data-sk="${k}" ${!s.master ? 'disabled' : ''} aria-label="${t}"></button>
+              </div>
+            `).join('')}
+          </div>
+          <div class="meter-box">
+            <span class="pill ${!s.master ? 'pill-warn' : 'pill-ok'}">${!s.master ? 'Kalkan kapalı' : active + ' / 5 kural aktif'}</span>
+            <div class="meter-big mono">${pct}%</div>
+            <div style="font-size:12.5px;color:var(--muted);">Koruma seviyesi</div>
+            <div class="meter-track"><div class="meter-fill" style="width:${pct}%"></div></div>
+            <p style="font-size:13px;color:var(--text-2);margin:0;">
+              Değişiklikler anında kaydedilir. Güvendiğin sitelerde kalkanı tek tıkla duraklatabilirsin.
+            </p>
+          </div>
+        </div>`;
+      el.querySelector('#swMaster').onclick = () => { s.master = !s.master; renderConsole(); };
+      el.querySelectorAll('[data-sk]').forEach(b => {
+        b.onclick = () => { const k = b.getAttribute('data-sk'); s[k] = !s[k]; renderConsole(); };
+      });
+    } else if (state.tab === 'dl') {
+      const vid = isVideoUrl(state.dlUrl);
+      el.innerHTML = `
+        <div class="split-2">
+          <div>
+            <label class="mono" style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:7px;" for="dlUrlInp">BAĞLANTI (AKTİF SEKME VEYA MANUEL URL)</label>
+            <input id="dlUrlInp" class="inp mono" type="text" value="${state.dlUrl}">
+            <div style="margin:10px 0 16px;" id="dlBadge">
+              ${vid ? '<span class="pill pill-ok">Video sitesi algılandı · yt-dlp</span>' : '<span class="pill pill-warn">Standart sayfa · HTML</span>'}
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" data-dm="HTML">Web Sayfası</button>
+              <button type="button" class="btn btn-primary btn-sm" data-dm="Video (MP4)">Video (MP4)</button>
+              <button type="button" class="btn btn-sm" data-dm="Ses (M4A)">Ses (M4A)</button>
+            </div>
+          </div>
+          <div class="table-card" style="box-shadow:none;">
+            <div class="table-head"><span>İndirme kuyruğu</span><span class="mono" style="font-size:12px;color:var(--muted);font-weight:400;">${state.downloads.length} kayıt</span></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Dosya</th><th>Biçim</th><th></th></tr></thead>
+                <tbody>
+                  ${state.downloads.map(d => `
+                    <tr>
+                      <td class="mono">${d.file}</td>
+                      <td>${d.mode}</td>
+                      <td style="text-align:right;"><button type="button" class="btn btn-sm" style="padding:3px 9px;font-size:11px;" data-rm="${d.id}">Sil</button></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+      const inp = el.querySelector('#dlUrlInp');
+      inp.addEventListener('input', () => {
+        state.dlUrl = inp.value.trim();
+        el.querySelector('#dlBadge').innerHTML = isVideoUrl(state.dlUrl)
+          ? '<span class="pill pill-ok">Video sitesi algılandı · yt-dlp</span>'
+          : '<span class="pill pill-warn">Standart sayfa · HTML</span>';
+      });
+      el.querySelectorAll('[data-dm]').forEach(b => {
+        b.onclick = () => {
+          const mode = b.getAttribute('data-dm');
+          const ext = mode.includes('HTML') ? 'html' : mode.includes('MP4') ? 'mp4' : 'm4a';
+          const id = state.nextId++;
+          state.downloads.unshift({ id, file: `vela_cikti_${id}.${ext}`, mode });
+          notify(`Simülasyon eklendi: vela_cikti_${id}.${ext}`);
+          renderConsole();
+        };
+      });
+      el.querySelectorAll('[data-rm]').forEach(b => {
+        b.onclick = () => {
+          const id = Number(b.getAttribute('data-rm'));
+          state.downloads = state.downloads.filter(x => x.id !== id);
+          renderConsole();
+        };
+      });
+    } else if (state.tab === 'vault') {
+      const entropy = Math.round(state.pwdLen * Math.log2(67));
+      el.innerHTML = `
+        <div class="split-2">
+          <div>
+            <div class="mono" style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">KRİPTOGRAFİK ŞİFRE ÜRETİCİ</div>
+            <div style="display:flex;gap:8px;margin-bottom:14px;">
+              <input class="inp mono" readonly value="${state.pwd}">
+              <button type="button" class="btn btn-primary btn-sm" id="cGen">Üret</button>
+              <button type="button" class="btn btn-sm" id="cCopy">Kopyala</button>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-2);margin-bottom:6px;">
+              <label for="cLen">Uzunluk</label>
+              <span class="mono">${state.pwdLen} karakter · ~${entropy} bit</span>
+            </div>
+            <input id="cLen" type="range" min="12" max="32" value="${state.pwdLen}" style="width:100%;accent-color:var(--accent);cursor:pointer;">
+          </div>
+          <div class="table-card" style="box-shadow:none;">
+            <div class="table-head"><span>Yerel kasa örneği</span><span class="mono" style="font-size:11.5px;color:var(--muted);font-weight:400;">vault.json</span></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Origin</th><th>Durum</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">https://github.com</td><td><span class="pill pill-ok">HTTPS exact</span></td></tr>
+                  <tr><td class="mono">http://localhost:8080</td><td><span class="pill pill-warn">Yerel</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+      el.querySelector('#cGen').onclick = () => { state.pwd = makePwd(state.pwdLen); renderConsole(); };
+      el.querySelector('#cCopy').onclick = () => copyText(state.pwd, 'Şifre panoya kopyalandı.');
+      el.querySelector('#cLen').addEventListener('input', e => {
+        state.pwdLen = Number(e.target.value);
+        state.pwd = makePwd(state.pwdLen);
+        renderConsole();
+      });
+    } else {
+      el.innerHTML = `
+        <div class="split-2">
+          <div>
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+              <span class="pill ${state.incog ? 'pill-warn' : 'pill-ok'}">${state.incog ? 'Gizli sekme (izole)' : 'Normal sekme'}</span>
+              <button type="button" class="btn btn-sm" id="cIncog">${state.incog ? 'Normal moda geç' : 'Gizli modu incele'}</button>
+            </div>
+            <p style="font-size:13.5px;color:var(--text-2);max-width:44ch;">
+              ${state.incog
+                ? 'Gizli sekme kapatıldığında geçmişe, şifre kasasına ve oturum dosyasına hiçbir kayıt yazılmaz; reklam kalkanı etkin kalır.'
+                : 'Normal sekmeler oturum geri yükleme (session.json), geçmiş ve şifre kasasıyla tam uyumlu çalışır.'}
+            </p>
+          </div>
+          <div class="table-card" style="box-shadow:none;">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Katman</th><th>Normal</th><th>Gizli</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">history.json</td><td><span class="pill pill-ok">Evet</span></td><td><span class="pill pill-off">Hayır</span></td></tr>
+                  <tr><td class="mono">vault.json</td><td><span class="pill pill-ok">Etkin</span></td><td><span class="pill pill-off">Kapalı</span></td></tr>
+                  <tr><td class="mono">session.json</td><td><span class="pill pill-ok">Dahil</span></td><td><span class="pill pill-off">Hariç</span></td></tr>
+                  <tr><td class="mono">adblock.rs</td><td><span class="pill pill-ok">Etkin</span></td><td><span class="pill pill-ok">Etkin</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+      el.querySelector('#cIncog').onclick = () => { state.incog = !state.incog; renderConsole(); };
+    }
+  }
+  document.querySelectorAll('[data-ctab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.tab = btn.getAttribute('data-ctab');
+      document.querySelectorAll('[data-ctab]').forEach(b => b.classList.toggle('active', b === btn));
+      renderConsole();
+    });
+  });
+  renderConsole();
+
+  // Shortcuts
+  const SHORTCUTS = [
+    ['Ctrl + T', 'Yeni sekme aç'],
+    ['Ctrl + Shift + N', 'Gizli sekme aç'],
+    ['Ctrl + Shift + T', 'Kapatılan sekmeyi geri aç'],
+    ['Ctrl + K', 'Komut paletini aç'],
+    ['Ctrl + J', 'İndirmeler / Video indir'],
+    ['Ctrl + F', 'Sayfada bul'],
+    ['Ctrl + H', 'Geçmişi aç'],
+    ['Ctrl + D', 'Yer imlerine ekle'],
+    ['Ctrl + P', 'Sayfayı yazdır'],
+    ['F12', 'Geliştirici araçları']
+  ];
+  function renderKb(q = '') {
+    const f = q.toLowerCase().trim();
+    const list = SHORTCUTS.filter(([k, d]) => !f || k.toLowerCase().includes(f) || d.toLowerCase().includes(f));
+    document.getElementById('kbRows').innerHTML = list.length
+      ? list.map(([k, d]) => `<tr><td class="mono" style="white-space:nowrap;">${k}</td><td>${d}</td></tr>`).join('')
+      : '<tr><td colspan="2" style="color:var(--muted);">Eşleşen kısayol yok.</td></tr>';
+  }
+  document.getElementById('kbSearch').addEventListener('input', e => renderKb(e.target.value));
+  renderKb();
+
+  function copyText(text, msg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => notify(msg)).catch(() => fallbackCopy(text, msg));
+    } else fallbackCopy(text, msg);
+  }
+  function fallbackCopy(text, msg) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); notify(msg); } catch (_) {}
+    document.body.removeChild(ta);
+  }
+  document.getElementById('copyBtn').addEventListener('click', () => {
+    copyText(document.getElementById('buildCode').textContent, 'Derleme komutları panoya kopyalandı.');
+  });
+</script>
+</body>
+</html>
