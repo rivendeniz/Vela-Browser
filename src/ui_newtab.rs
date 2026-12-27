@@ -9,7 +9,7 @@ pub fn build_newtab_html(
     version: &str,
 ) -> String {
     let shortcuts_json = serde_json::to_string(shortcuts).unwrap_or_else(|_| "[]".to_string());
-    let version_json = serde_json::to_string(version).unwrap_or_else(|_| "\"2.0.0\"".to_string());
+    let version_json = serde_json::to_string(version).unwrap_or_else(|_| "\"2.2.5\"".to_string());
     let theme_json = serde_json::to_string(theme).unwrap_or_else(|_| "\"aurora\"".to_string());
 
     format!(

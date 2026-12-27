@@ -855,7 +855,7 @@ pub fn build_chrome_html() -> String {
       <button id="acctOut">Çıkış yap</button>
       <small id="acctInfo">Hesap bu bilgisayarda saklanır. Giriş veya çıkışta VELA yeniden başlar.</small>
     </div>
-    <h3><span>VELA ayarları</span><span id="verLabel" style="font-size:11.5px;color:var(--muted);font-weight:500;">v2.0.0</span></h3>
+    <h3><span>VELA ayarları</span><span id="verLabel" style="font-size:11.5px;color:var(--muted);font-weight:500;">v2.2.5</span></h3>
     <div class="row">
       <span>Tema</span>
       <select id="themeSel">
@@ -915,7 +915,7 @@ pub fn build_chrome_html() -> String {
   const PANELS = ['shieldPanel', 'vaultPanel', 'dlPanel', 'bmPanel', 'histPanel', 'settingsPanel'];
 
   let state = {
-    tabs: [], activeId: 0, version: '2.0.0',
+    tabs: [], activeId: 0, version: '2.2.5',
     settings: {
       search_engine: 'google', theme: 'aurora', show_bookmarks_bar: false,
       restore_session: true, adblock_enabled: true, youtube_adblock: true,

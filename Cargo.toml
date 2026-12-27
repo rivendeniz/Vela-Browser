@@ -1,6 +1,6 @@
 [package]
 name = "vela-browser"
-version = "2.2.2"
+version = "2.2.5"
 edition = "2021"
 description = "VELA v2.0 — Hizli, reklamsiz, gizli modlu, sifre kasali ve tam ozellikli Turkce Rust tarayici"
 authors = ["VELA Browser Team"]
